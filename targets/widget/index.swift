@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import UIKit
 
 // Mirrors APP_GROUP in expo-target.config.js — keep in sync.
 private let appGroup = "group.com.lunara.app.widget"
@@ -62,6 +63,11 @@ struct LunaraStreakEntry: TimelineEntry {
     let atRisk: Bool
     let streakProtected: Bool
     let companion: LunaraCompanion
+    /// `photo`, `note`, `hug`, or `none`. Mirrors `WidgetDropPayload.dropKind`.
+    var dropKind: String = "none"
+    var dropCaption: String = ""
+    var dropFrom: String = ""
+    var dropImage: UIImage? = nil
 }
 
 /// One ear. Mirrored for the pair so the two can never drift apart under an edit.
@@ -223,6 +229,14 @@ struct LunaraStreakProvider: TimelineProvider {
             status = defaults?.bool(forKey: "ritualComplete") == true ? .complete : .open
         }
 
+        let kind = defaults?.string(forKey: "dropKind") ?? "none"
+        let imageName = defaults?.string(forKey: "dropImage") ?? ""
+        var image: UIImage? = nil
+        if kind == "photo", !imageName.isEmpty,
+           let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
+            image = UIImage(contentsOfFile: base.appendingPathComponent(imageName).path)
+        }
+
         return LunaraStreakEntry(
             date: Date(),
             streak: defaults?.integer(forKey: "streak") ?? 0,
@@ -231,7 +245,11 @@ struct LunaraStreakProvider: TimelineProvider {
             streakProtected: defaults?.bool(forKey: "streakProtected") ?? false,
             // Absent on any build older than the companion — `.from` falls back
             // to `.nesting`, the one mood that says nothing it might get wrong.
-            companion: LunaraCompanion.from(defaults?.string(forKey: "companion"))
+            companion: LunaraCompanion.from(defaults?.string(forKey: "companion")),
+            dropKind: kind,
+            dropCaption: defaults?.string(forKey: "dropCaption") ?? "",
+            dropFrom: defaults?.string(forKey: "dropFrom") ?? "",
+            dropImage: image
         )
     }
 }
@@ -270,11 +288,78 @@ struct LunaraStreakWidgetView: View {
         return entry.streak == 1 ? "day together" : "days together"
     }
 
+    /// A photo or note they chose to put on a home screen. Ritual answers never
+    /// arrive here — the payload only carries a drop.
+    @ViewBuilder
+    private var dropView: some View {
+        if entry.dropKind == "photo", let image = entry.dropImage {
+            ZStack(alignment: .bottomLeading) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                LinearGradient(
+                    colors: [Color.clear, backgroundTop.opacity(0.82)],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.dropFrom.isEmpty ? "For you" : entry.dropFrom)
+                        .font(.system(size: 11, weight: .semibold))
+                    if !entry.dropCaption.isEmpty {
+                        Text(entry.dropCaption)
+                            .font(.system(size: 13, weight: .medium))
+                            .lineLimit(2)
+                    }
+                }
+                .foregroundStyle(textPrimary)
+                .padding(12)
+            }
+            .clipped()
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(photoLabel)
+        } else if entry.dropKind == "note" || entry.dropKind == "hug" {
+            ZStack {
+                LinearGradient(colors: [backgroundTop, backgroundBottom], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: entry.dropKind == "hug" ? "heart.fill" : "text.bubble.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(entry.dropKind == "hug" ? heart : peach)
+                        Text(entry.dropFrom.isEmpty ? "For you" : entry.dropFrom)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(textMuted)
+                        Spacer(minLength: 0)
+                    }
+                    Text(entry.dropKind == "hug" ? "A hug" : (entry.dropCaption.isEmpty ? "A note" : entry.dropCaption))
+                        .font(.system(size: entry.dropKind == "hug" ? 22 : 16, weight: .semibold, design: .rounded))
+                        .foregroundStyle(textPrimary)
+                        .lineLimit(4)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+            }
+        }
+    }
+
+    private var photoLabel: String {
+        let who = entry.dropFrom.isEmpty ? "your partner" : entry.dropFrom
+        if entry.dropCaption.isEmpty { return "Photo from \(who)" }
+        return "Photo from \(who). \(entry.dropCaption)"
+    }
+
+    private var showsDrop: Bool {
+        if entry.dropKind == "photo" { return entry.dropImage != nil }
+        return entry.dropKind == "note" || entry.dropKind == "hug"
+    }
+
     var body: some View {
         ZStack {
             LinearGradient(colors: [backgroundTop, backgroundBottom], startPoint: .top, endPoint: .bottom)
 
-            if entry.status == .unpaired {
+            if showsDrop {
+                dropView
+            } else if entry.status == .unpaired {
                 VStack(spacing: 8) {
                     Image(systemName: "moon.stars")
                         .font(.system(size: 20))
@@ -352,11 +437,11 @@ struct LunaraStreakWidget: Widget {
                 // `lib/inviteLinks.ts` — nothing here can fail at compile time,
                 // and for a long time this URL had no route at all, so every
                 // tap on the widget opened the app onto the not-found screen.
-                .widgetURL(URL(string: "lunara://tonight"))
+                .widgetURL(URL(string: entry.dropKind == "none" ? "lunara://tonight" : "lunara://drops"))
         }
         .configurationDisplayName("Lunara")
-        .description("Tonight's ritual, your streak, and when your partner is waiting.")
-        .supportedFamilies([.systemSmall])
+        .description("A photo or note from your partner, and where tonight stands.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 

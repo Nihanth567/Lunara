@@ -1,8 +1,11 @@
 import { Platform } from 'react-native';
 import { ExtensionStorage } from '@bacons/apple-targets';
 import type { CompanionState } from './companion';
+import { WIDGET_DROP_IMAGE, type WidgetDropPayload, emptyWidgetDrop } from '@/lib/drops';
 
-const APP_GROUP = 'group.com.lunara.app.widget';
+export const APP_GROUP = 'group.com.lunara.app.widget';
+/** Filename written into the app group. The extension reads this name. */
+export const WIDGET_DROP_FILENAME = WIDGET_DROP_IMAGE;
 
 const storage = Platform.OS === 'ios' ? new ExtensionStorage(APP_GROUP) : null;
 
@@ -48,6 +51,12 @@ export interface WidgetData {
    * days, which is exactly the couple a home-screen glance is for.
    */
   companion: CompanionState;
+  /**
+   * The latest drop from the other person, or an empty payload. A ritual
+   * answer is never written here. The photo bytes, when there are any, are a
+   * file in the app group named `dropImage` — not a remote URL.
+   */
+  drop?: WidgetDropPayload;
 }
 
 /**
@@ -69,6 +78,13 @@ export function updateWidgetData(data: WidgetData): void {
   storage.set('atRisk', data.atRisk ? 1 : 0);
   storage.set('streakProtected', data.streakProtected ? 1 : 0);
   storage.set('companion', data.companion);
+  const drop = data.drop ?? emptyWidgetDrop();
+  storage.set('dropId', drop.dropId);
+  storage.set('dropKind', drop.dropKind);
+  storage.set('dropCaption', drop.dropCaption);
+  storage.set('dropFrom', drop.dropFrom);
+  storage.set('dropAt', drop.dropAt);
+  storage.set('dropImage', drop.dropImage);
   // Kept for widgets built against the previous key set, so an app update that
   // lands before the extension update doesn't blank the home screen.
   storage.set('ritualComplete', data.status === 'complete' ? 1 : 0);

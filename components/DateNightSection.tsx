@@ -16,15 +16,9 @@ import { palette } from '@/constants/colors';
 import {
   DATE_IDEAS,
   DATE_THEMES,
-  PREVIEW_DATE_IDEAS,
   type DateIdea,
   type DateTheme,
 } from '@/lib/growth';
-
-interface Props {
-  isPro: boolean;
-  onUnlock: () => void;
-}
 
 const THEME_ICON: Record<DateTheme, keyof typeof Ionicons.glyphMap> = {
   Cozy: 'bonfire-outline',
@@ -54,8 +48,8 @@ function IdeaCard({
   );
 }
 
-/** "Growth & Date Night Ideas" — teaser for free users, full deck for Pro. */
-export function DateNightSection({ isPro, onUnlock }: Props) {
+/** Date-night ideas. The whole app is behind the front gate, so there is no locked teaser. */
+export function DateNightSection() {
   const { width: screenWidth } = useWindowDimensions();
   const [theme, setTheme] = useState<DateTheme>('Cozy');
   const [page, setPage] = useState(0);
@@ -74,26 +68,7 @@ export function DateNightSection({ isPro, onUnlock }: Props) {
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>Growth & Date Night Ideas</Text>
 
-      {!isPro && (
-        <View style={styles.previewWrap}>
-          {PREVIEW_DATE_IDEAS.map((idea) => (
-            <IdeaCard key={idea.id} idea={idea} />
-          ))}
-          <View style={styles.lockRow}>
-            <Ionicons name="lock-closed" size={13} color={palette.content[2]} />
-            <Text style={styles.lockText}>
-              {DATE_IDEAS.length} ideas across Cozy, Outdoor & Conversational themes
-            </Text>
-          </View>
-          <SpringPressable style={styles.unlockBtn} onPress={onUnlock}>
-            <Ionicons name="sparkles" size={16} color={palette.ink[0]} />
-            <Text style={styles.unlockText}>Unlock the full date-night playbook with Lunara+</Text>
-          </SpringPressable>
-        </View>
-      )}
-
-      {isPro && (
-        <View>
+      <View>
           <View style={styles.themeRow}>
             {DATE_THEMES.map((t) => {
               const active = t === theme;
@@ -144,8 +119,7 @@ export function DateNightSection({ isPro, onUnlock }: Props) {
               <View key={i} style={[styles.dot, i === page && styles.dotActive]} />
             ))}
           </View>
-        </View>
-      )}
+      </View>
     </View>
   );
 }
