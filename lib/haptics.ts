@@ -56,6 +56,9 @@ export const haptic = {
   /** The mic opening. Firmer than a tap, so you know it is listening. */
   recordStart: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
 
+  /** A hold-to-send beginning. The success buzz waits until the send lands. */
+  holdStart: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
+
   /** The mic closing. `success()` follows separately once the take is saved. */
   recordStop: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
 

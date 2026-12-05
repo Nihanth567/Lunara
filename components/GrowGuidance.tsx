@@ -85,6 +85,9 @@ export function GrowGuidance({ growTexts, onShown, onDismiss }: Props) {
           </View>
         ))}
       </View>
+      <Text style={styles.note}>
+        A gentle suggestion, not clinical advice — and it may be written by a model.
+      </Text>
     </Animated.View>
   );
 }
@@ -128,5 +131,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_400Regular',
     color: palette.content[1],
     lineHeight: 20,
+  },
+  note: {
+    fontSize: 12,
+    fontFamily: 'Nunito_400Regular',
+    color: palette.content[2],
+    lineHeight: 17,
   },
 });

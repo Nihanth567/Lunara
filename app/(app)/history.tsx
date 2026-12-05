@@ -109,6 +109,21 @@ export default function HistoryScreen() {
 
         {/* The one thing worth opening first: the week, read back. Only once
             there is a week to read. */}
+        <SpringPressable
+          style={styles.weekCard}
+          scaleTo={pressScale.card}
+          onPress={() => router.push('/drops' as never)}
+        >
+          <View style={styles.weekIcon}>
+            <Ionicons name="camera-outline" size={18} color={palette.accent.heart} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.weekTitle}>Photos and notes</Text>
+            <Text style={styles.weekSub}>What you’ve sent each other, on the home screen</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={palette.content[2]} />
+        </SpringPressable>
+
         {weekNights > 0 && (
           <SpringPressable
             style={styles.weekCard}

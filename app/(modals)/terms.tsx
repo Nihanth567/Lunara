@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Linking } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Linking, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,10 @@ import { StarField } from '@/components/StarField';
 import { SpringPressable } from '@/components/SpringPressable';
 import { pressScale, radius } from '@/constants/tokens';
 import { palette } from '@/constants/colors';
+import { PACKAGE_TYPE } from 'react-native-purchases';
+import { getCurrentOffering, isPurchasesConfigured } from '@/lib/purchases';
+import { trialDays } from '@/lib/pricing';
+import { subscriptionTerms } from '@/lib/billingCopy';
 
 interface TermsSection {
   heading: string;
@@ -23,18 +27,7 @@ const SECTIONS: TermsSection[] = [
   },
   {
     heading: '2. Subscriptions & Billing',
-    // The only price written down anywhere in the app. Everywhere a price is
-    // *shown* — the paywall's plan rows, its subtitle, the CTA — it comes from
-    // RevenueCat's `priceString`, so it is already correct in every storefront
-    // and currency. This sentence is the exception because Apple requires the
-    // terms to state the price in prose, and prose can't be interpolated from a
-    // package that may not have loaded.
-    //
-    // It must be kept in step by hand with the App Store Connect / Play Console
-    // products and with docs/MONETIZATION.md. If those say anything other than
-    // $2.99/week and $48/year with a 21-day free trial, this line is the thing
-    // that's wrong.
-    body: 'Lunara+ is an auto-renewing subscription, billed weekly ($2.99/week) or yearly ($48/year), each with a 21-day free trial for new subscribers. One subscription covers both partners in a couple. Prices are in US dollars; your local price is shown before you confirm. Payment is charged to your Apple ID account when the free trial ends, and the subscription renews automatically unless canceled at least 24 hours before the end of the current period in your iOS Account Settings.',
+    body: '',
   },
   {
     heading: '3. General Disclaimer',
@@ -42,7 +35,7 @@ const SECTIONS: TermsSection[] = [
   },
   {
     heading: '4. Standard EULA',
-    body: "Except as supplemented herein, usage is governed under Apple's Standard Licensed Application End User License Agreement (EULA). Tap to read it in full.",
+    body: "Except as supplemented herein, usage on the App Store is governed under Apple's Standard Licensed Application End User License Agreement (EULA). On Google Play, Google Play's terms apply. Tap to read Apple's EULA in full.",
     link: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
   },
 ];
@@ -50,6 +43,33 @@ const SECTIONS: TermsSection[] = [
 export default function TermsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [billing, setBilling] = useState(() =>
+    subscriptionTerms({
+      platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web',
+    }),
+  );
+
+  useEffect(() => {
+    if (!isPurchasesConfigured()) return;
+    const platform = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web';
+    getCurrentOffering()
+      .then((offering) => {
+        const packages = offering?.availablePackages ?? [];
+        const weekly = packages.find((pkg) => pkg.packageType === PACKAGE_TYPE.WEEKLY);
+        const yearly = packages.find((pkg) => pkg.packageType === PACKAGE_TYPE.ANNUAL);
+        const intro = (yearly ?? weekly)?.product.introPrice;
+        const days = intro && intro.price === 0 ? trialDays(intro.periodUnit, intro.periodNumberOfUnits) : null;
+        setBilling(
+          subscriptionTerms({
+            weeklyPrice: weekly?.product.priceString,
+            yearlyPrice: yearly?.product.priceString,
+            trialDays: days,
+            platform,
+          }),
+        );
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <LinearGradient colors={[palette.ink[0], palette.ink[1], palette.ink[3]]} style={styles.container}>
@@ -86,7 +106,9 @@ export default function TermsScreen() {
                 <Ionicons name="open-outline" size={14} color={palette.content[1]} />
               </SpringPressable>
             ) : (
-              <Text style={styles.body}>{section.body}</Text>
+              <Text style={styles.body}>
+                {section.heading.startsWith('2.') ? billing : section.body}
+              </Text>
             )}
           </View>
         ))}

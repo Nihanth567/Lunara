@@ -6,7 +6,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { trialDays, trialLength, yearlySavingsPercent } from './pricing.ts';
+import { DEFAULT_TRIAL_DAYS, trialDays, trialLength, yearlySavingsPercent } from './pricing.ts';
 
 test('the launch prices save 69% on yearly', () => {
   // $2.99 × 52 = $155.48 a year, against $48.
@@ -31,6 +31,10 @@ test('no saving, no badge', () => {
   assert.equal(yearlySavingsPercent(0, 48), null);
   assert.equal(yearlySavingsPercent(2.99, 0), null);
   assert.equal(yearlySavingsPercent(Number.NaN, 48), null);
+});
+
+test('the written default trial is an Apple-allowed 14 days', () => {
+  assert.equal(DEFAULT_TRIAL_DAYS, 14);
 });
 
 test('a 21-day trial reads "21-day" whether the store says days or weeks', () => {

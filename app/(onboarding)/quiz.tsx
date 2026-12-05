@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import {
   ChoiceCard,
   FUNNEL,
@@ -82,14 +82,18 @@ export default function QuizScreen() {
         </Text>
         <OnboardingHeading title={question.title} />
         <View style={styles.choices} accessibilityRole="radiogroup">
-          {question.options.map((option) => (
-            <ChoiceCard
+          {question.options.map((option, optionIndex) => (
+            <Animated.View
               key={option.id}
-              label={option.label}
-              icon={option.icon}
-              selected={answers[question.key] === option.id}
-              onPress={() => choose(option.id)}
-            />
+              entering={FadeInDown.delay(optionIndex * 40).duration(duration.base)}
+            >
+              <ChoiceCard
+                label={option.label}
+                icon={option.icon}
+                selected={answers[question.key] === option.id}
+                onPress={() => choose(option.id)}
+              />
+            </Animated.View>
           ))}
         </View>
         {question.optional && (

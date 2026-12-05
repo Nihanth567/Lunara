@@ -31,6 +31,12 @@
  *    record says 22. The SQL mirror counted strictly for exactly this reason
  *    and produced exactly this disagreement; both now count the same way.
  *
+ * 5. **A freeze pauses a night; it does not count and it does not break.**
+ *    Freeze dates are chosen by the couple (see `lib/streakFreeze.ts`). The
+ *    walk steps over them without adding to the length and without spending
+ *    the one-night grace. They are free for every couple — never a paid
+ *    rescue, and never described as a failure.
+ *
  * `services/notifications.ts` and the widget both read `atRisk`, so the "your
  * streak is still safe tonight" nudge and the home-screen glance agree with
  * what the app itself is showing.
@@ -55,6 +61,11 @@ export interface StreakState {
   protectedDate: string | null;
   /** Is the one-night forgiveness still unspent for this run? */
   graceAvailable: boolean;
+  /**
+   * Missed nights this run is resting through, because the couple used a
+   * freeze. Not counted as nights together, and not a break.
+   */
+  restingDates: string[];
 }
 
 export const STREAK_MILESTONES = [7, 14, 30, 60, 100];
@@ -97,26 +108,44 @@ export function daysBetween(a: string, b: string): number {
  */
 function walkBack(
   doneSet: Set<string>,
+  freezeSet: Set<string>,
   anchor: string,
-): { length: number; protectedDate: string | null } {
+): { length: number; protectedDate: string | null; restingDates: string[] } {
   let cursor = anchor;
   let length = 0;
   let protectedDate: string | null = null;
+  const restingDates: string[] = [];
+  let steps = 0;
 
   for (;;) {
+    // A freeze on every day would otherwise walk off the calendar.
+    if (++steps > 800) return { length, protectedDate, restingDates };
     if (doneSet.has(cursor)) {
       length += 1;
       cursor = addDays(cursor, -1);
       continue;
     }
-    // A gap. Forgivable once, and only when the run continues on the far side
-    // of it — otherwise the run simply ended here.
-    if (protectedDate === null && doneSet.has(addDays(cursor, -1))) {
-      protectedDate = cursor;
+    if (freezeSet.has(cursor)) {
+      restingDates.push(cursor);
       cursor = addDays(cursor, -1);
       continue;
     }
-    return { length, protectedDate };
+    // A gap. Forgivable once, and only when a completed night sits on the far
+    // side — freezes in between are transparent, they are not that night.
+    if (protectedDate === null) {
+      let probe = addDays(cursor, -1);
+      let probeSteps = 0;
+      while (freezeSet.has(probe) && probeSteps < 40) {
+        probe = addDays(probe, -1);
+        probeSteps += 1;
+      }
+      if (doneSet.has(probe)) {
+        protectedDate = cursor;
+        cursor = addDays(cursor, -1);
+        continue;
+      }
+    }
+    return { length, protectedDate, restingDates };
   }
 }
 
@@ -125,14 +154,14 @@ function walkBack(
  * (rule 4). Each run is walked from its most recent night, so a run is measured
  * once rather than once per night in it.
  */
-function longestRun(doneDates: string[], doneSet: Set<string>): number {
+function longestRun(doneDates: string[], doneSet: Set<string>, freezeSet: Set<string>): number {
   let longest = 0;
   for (const date of doneDates) {
     // Only start a walk from a run's most recent night, so each run is measured
     // once rather than once per night in it.
     const next = addDays(date, 1);
     if (doneSet.has(next)) continue;
-    longest = Math.max(longest, walkBack(doneSet, date).length);
+    longest = Math.max(longest, walkBack(doneSet, freezeSet, date).length);
   }
   return longest;
 }
@@ -144,8 +173,10 @@ function longestRun(doneDates: string[], doneSet: Set<string>): number {
 export function computeStreakState(
   completedDates: string[],
   today: string = todayKey(),
+  freezeDates: string[] = [],
 ): StreakState {
   const doneSet = new Set(completedDates);
+  const freezeSet = new Set(freezeDates);
   const todayComplete = doneSet.has(today);
 
   if (completedDates.length === 0) {
@@ -156,13 +187,14 @@ export function computeStreakState(
       atRisk: false,
       protectedDate: null,
       graceAvailable: true,
+      restingDates: [],
     };
   }
 
   // Rule 2: an unfinished tonight doesn't end yesterday's run.
   const anchor = todayComplete ? today : addDays(today, -1);
-  const { length: current, protectedDate } = walkBack(doneSet, anchor);
-  const longest = Math.max(longestRun([...completedDates].sort(), doneSet), current);
+  const { length: current, protectedDate, restingDates } = walkBack(doneSet, freezeSet, anchor);
+  const longest = Math.max(longestRun([...completedDates].sort(), doneSet, freezeSet), current);
 
   return {
     current,
@@ -171,6 +203,7 @@ export function computeStreakState(
     atRisk: current > 0 && !todayComplete,
     protectedDate,
     graceAvailable: protectedDate === null,
+    restingDates,
   };
 }
 

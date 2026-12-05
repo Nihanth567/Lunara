@@ -285,6 +285,105 @@ export type Database = {
         }
         Relationships: []
       }
+      drops: {
+        Row: {
+          caption: string
+          couple_id: string
+          created_at: string
+          from_user: string
+          id: string
+          kind: string
+          storage_path: string | null
+        }
+        Insert: {
+          caption?: string
+          couple_id: string
+          created_at?: string
+          from_user: string
+          id?: string
+          kind: string
+          storage_path?: string | null
+        }
+        Update: {
+          caption?: string
+          couple_id?: string
+          created_at?: string
+          from_user?: string
+          id?: string
+          kind?: string
+          storage_path?: string | null
+        }
+        Relationships: []
+      }
+      streak_freezes: {
+        Row: {
+          couple_id: string
+          created_at: string
+          created_by: string
+          date: string
+        }
+        Insert: {
+          couple_id: string
+          created_at?: string
+          created_by: string
+          date: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          date?: string
+        }
+        Relationships: []
+      }
+      know_me_answers: {
+        Row: {
+          choice_id: string
+          couple_id: string
+          question_id: string
+          role: string
+          round_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          choice_id: string
+          couple_id: string
+          question_id: string
+          role: string
+          round_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          choice_id?: string
+          couple_id?: string
+          question_id?: string
+          role?: string
+          round_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      couple_markers: {
+        Row: {
+          couple_id: string
+          together_since: string | null
+          updated_at: string
+        }
+        Insert: {
+          couple_id: string
+          together_since?: string | null
+          updated_at?: string
+        }
+        Update: {
+          couple_id?: string
+          together_since?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
