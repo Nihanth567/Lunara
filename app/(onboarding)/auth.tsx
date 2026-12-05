@@ -281,8 +281,7 @@ export default function AuthScreen() {
             and{' '}
             <Text style={styles.legalLink} onPress={() => router.push('/(modals)/privacy')}>
               Privacy Policy
-            </Text>
-            . We take your privacy seriously — especially for users under 18.
+            </Text>.
           </Text>
         </Animated.View>
       </View>

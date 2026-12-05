@@ -40,8 +40,8 @@ day-18 reminder.
 
 | Package | Product ID | Price | Intro |
 |---|---|---|---|
-| Weekly (**default**) | `lunara_premium_weekly` | $2.99 / week | 21-day free trial |
-| Yearly (secondary) | `lunara_premium_yearly` | $48 / year | 21-day free trial |
+| Yearly (**default**) | `lunara_premium_yearly` | $48 / year | 14-day free trial |
+| Weekly | `lunara_premium_weekly` | $2.99 / week | 14-day free trial |
 
 These are the only two products the app expects. Monthly is no longer sold: if
 a monthly product exists, leave it out of the offering. The paywall drops it
@@ -56,7 +56,7 @@ price is the Terms of Service (`app/(modals)/terms.tsx`), which Apple requires
 in prose; keep it in step with this table by hand.
 
 **Console work:** create the products in App Store Connect / Google Play with a
-21-day introductory free trial, then map them into RevenueCat. Give the
+14-day introductory free trial (App Store Connect’s 2-week option — 21 days is not offered), then map them into RevenueCat. Give the
 subscription group and both products the display name **Lunara+**: the
 paywall's auto-renewal sentence names the subscription as "Lunara+", and App
 Review compares it with what the purchase sheet says.
@@ -85,35 +85,34 @@ when there is no saving. The per-week figure is RevenueCat's own
 
 ---
 
+## 2b. Paywall layout experiment
+
+Two layouts share this offering’s products. RevenueCat Experiments assign one
+offering per person; the app reads `metadata.paywall_variant`:
+
+| Value | Layout |
+|---|---|
+| `steps` (default) | Value → trial timeline (only if the selected plan has a free trial) → plans |
+| `simple` | One screen: value, timeline when there is a trial, plans |
+
+Set the same key on each experiment offering. `EXPO_PUBLIC_PAYWALL_VARIANT`
+overrides only when the offering has no recognised value, for a local check.
+Annual is pre-selected. The large price is the billed amount (`$48/year`),
+and the per-week figure is secondary. There is no countdown and no fake discount.
+
 ## 3. Offering
 
 - Offering identifier: `default`
 - Must contain **weekly** and **yearly**. Nothing else is listed.
 
 **Package order and default selection are enforced in the client**, in
-`lib/purchases.ts` → `packageRank()` / `defaultPackage()`: weekly first and
-pre-selected, then yearly. Anything else in the offering is left unlisted. If
-the weekly package is missing, nothing is pre-selected rather than defaulting
-to yearly. None of this depends on the dashboard's ordering, so a console change
-cannot silently revert it.
+`lib/purchases.ts` → `packageRank()` / `defaultPackage()`: yearly first and
+pre-selected, then weekly. Anything else in the offering is left unlisted. If
+the yearly package is missing, weekly is selected. None of this depends on the
+dashboard's ordering.
 
-### Why weekly is the default
-
-This inverts the previous paywall, which sorted annual to the top and called
-`setSelected(annual)` — so the default path was a year's commitment from someone
-who had not yet finished a single night.
-
-The reason is revenue, not taste. Across Adapty's 2026 sample (~16k apps, ~$3B):
-
-| Plan | Day-one revenue / user | End-of-year |
-|---|---|---|
-| Weekly + trial | ~$7 | ~$54 |
-| Annual + trial | ~$42 | ~$50 |
-
-Annual wins the first day and loses the year. Weekly plans are now ~55% of app
-subscription revenue, up from ~43% two years ago. Annual stays *offered* — a
-couple who knows they want this should be able to say so and pay less — it is
-simply no longer the silent default.
+Weekly stays on the screen for a couple who wants the smaller commitment. The
+yearly card’s large type is the billed yearly price.
 
 ---
 
@@ -247,7 +246,7 @@ No webhook changes were needed for this work.
 
 ## 6. Trial
 
-21 days, requested from the stores and read back from `introPrice`. Full
+14 days, requested from the stores and read back from `introPrice`. Full
 Lunara+ for the whole couple during the trial — identical to paid.
 
 A single reminder fires **3 days before expiry** (day 18 of 21) —

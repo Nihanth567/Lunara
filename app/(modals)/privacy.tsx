@@ -15,7 +15,7 @@ const SECTIONS: { heading: string; body?: string; bullets?: { label: string; tex
     bullets: [
       { label: 'Account Data', text: 'Your name, and the email address Apple or Google shares when you sign in (Apple lets you hide it). A partner who joins with an invite code can do so with just a name.' },
       { label: 'Relationship Inputs', text: 'Partner linkage status, your nightly answers and any voice notes you record, keepsake answers, shared list items, reactions and nudges.' },
-      { label: 'Transactions', text: 'In-app purchase verification handled through RevenueCat and Apple. We do not process or store financial account details.' },
+      { label: 'Transactions', text: 'In-app purchase verification handled through RevenueCat, the App Store, and Google Play. We do not process or store financial account details.' },
     ],
   },
   {
@@ -28,7 +28,7 @@ const SECTIONS: { heading: string; body?: string; bullets?: { label: string; tex
     bullets: [
       { label: 'Supabase', text: 'Authentication, cloud database, and serverless edge functions.' },
       { label: 'OpenAI', text: 'Generates Grow suggestions from your Grow answers, and transcribes a voice note only when you tap "Turn this into text" on your own recording.' },
-      { label: 'RevenueCat & Apple', text: 'Payment receipt validation and subscription state tracking.' },
+      { label: 'RevenueCat, Apple, and Google Play', text: 'Payment receipt validation and subscription state tracking.' },
     ],
   },
   {
@@ -38,7 +38,7 @@ const SECTIONS: { heading: string; body?: string; bullets?: { label: string; tex
     // rejects — and it was also untrue once in-app deletion shipped. Naming
     // the actual path, and being explicit that deletion is immediate and
     // permanent rather than a deactivation, is what the guideline asks for.
-    body: 'We transmit all data over encrypted SSL/TLS channels. You can permanently delete your account and everything in it at any time from inside the app: open the Us tab and choose "Delete my account". This erases your profile, every night you have written, your voice notes and your keepsakes immediately and irreversibly — it is a deletion, not a deactivation. Because nights are shared with your partner, your entries are removed from their history too. Deleting your account does not cancel an active subscription; manage that in your Apple ID subscription settings.',
+    body: 'We transmit all data over encrypted SSL/TLS channels. You can permanently delete your account and everything in it at any time from inside the app: open the Us tab and choose "Delete my account". This erases your profile, every night you have written, your voice notes, the photos and notes you sent, and your keepsakes immediately and irreversibly — it is a deletion, not a deactivation. Because nights are shared with your partner, your entries are removed from their history too. Deleting your account does not cancel an active subscription; manage that in your App Store or Google Play subscription settings.',
   },
 ];
 

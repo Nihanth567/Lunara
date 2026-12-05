@@ -44,7 +44,24 @@ import {
   registerForPushNotificationsAsync,
   scheduleTrialEndingReminder,
   cancelTrialEndingReminder,
+  cancelAnniversaryReminder,
 } from '@/services/notifications';
+import {
+  DEMO_PARTNER_ID,
+  canDeleteDrop,
+  canSendDrop,
+  dropRateLimitCopy,
+  dropsSentOn,
+  newDropId,
+  validateDrop,
+  widgetSourceDrop,
+  buildWidgetDropPayload,
+  type DropKind,
+  type DropRecord,
+} from '@/lib/drops';
+import { readDropBytes, removeDropPhoto, uploadDropPhoto } from '@/lib/dropMedia';
+import { writeSharedWidgetImage } from '@/lib/widgetImage';
+import { freezesRemaining } from '@/lib/streakFreeze';
 
 /** What a signed-in account already has on the server. */
 export interface RemoteAccountState {
@@ -519,6 +536,13 @@ interface AppContextType {
    * demo before inviting their actual partner was stuck writing nightly
    * entries to a fake one.
    */
+  drops: DropRecord[];
+  /** A photo, a short note, or a hug. Throws with a sentence when it cannot. */
+  sendDrop: (input: { kind: DropKind; caption?: string; localUri?: string }) => Promise<void>;
+  deleteDrop: (id: string) => Promise<void>;
+  freezeDates: string[];
+  /** Rest one missed night. Throws when both rests this month are used. */
+  useStreakFreeze: (date: string) => Promise<void>;
   exitDemoMode: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -536,6 +560,8 @@ const KEYS = {
   DEMO_ENTRIES: 'lunara_demo_entries_v2',
   DEMO_KEEPSAKES: 'lunara_demo_keepsakes_v1',
   DEMO_LIST: 'lunara_demo_list_v1',
+  DEMO_DROPS: 'lunara_demo_drops_v1',
+  DEMO_FREEZES: 'lunara_demo_freezes_v1',
   REVEALED_DATES: 'lunara_revealed_dates_v2',
   NOTIFICATION_SETTINGS: 'lunara_notification_settings_v2',
   CELEBRATED_MILESTONES: 'lunara_celebrated_milestones_v1',
@@ -559,6 +585,49 @@ function getToday(): string {
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function demoDropsKey(coupleId: string): string {
+  return `${KEYS.DEMO_DROPS}:${coupleId}`;
+}
+
+function demoFreezesKey(coupleId: string): string {
+  return `${KEYS.DEMO_FREEZES}:${coupleId}`;
+}
+
+function mapDrop(row: {
+  id: string;
+  couple_id: string;
+  from_user: string;
+  kind: string;
+  caption: string;
+  storage_path: string | null;
+  created_at: string;
+}): DropRecord | null {
+  if (row.kind !== 'photo' && row.kind !== 'note' && row.kind !== 'hug') return null;
+  return {
+    id: row.id,
+    coupleId: row.couple_id,
+    fromUserId: row.from_user,
+    kind: row.kind,
+    caption: row.caption,
+    storagePath: row.storage_path,
+    createdAt: row.created_at,
+  };
+}
+
+function seedDemoDrops(coupleId: string): DropRecord[] {
+  return [
+    {
+      id: 'demo-note',
+      coupleId,
+      fromUserId: DEMO_PARTNER_ID,
+      kind: 'note',
+      caption: 'The kitchen light was on. I thought of you.',
+      storagePath: null,
+      createdAt: new Date().toISOString(),
+    },
+  ];
 }
 
 
@@ -896,6 +965,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = useState<DailyEntry[]>([]);
   const [keepsakes, setKeepsakes] = useState<KeepsakeAnswer[]>([]);
   const [listItems, setListItems] = useState<ListItem[]>([]);
+  const [drops, setDrops] = useState<DropRecord[]>([]);
+  const [freezeDates, setFreezeDates] = useState<string[]>([]);
   const [revealedDates, setRevealedDates] = useState<Set<string>>(new Set());
   const [notificationSettings, setNotificationSettingsState] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
   /**
@@ -983,6 +1054,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.getItem(KEYS.DEMO_LIST),
     ]);
     if (userJson) setUserState(JSON.parse(userJson));
+    const demoCouple: Couple | null = coupleJson ? JSON.parse(coupleJson) : null;
+    if (demoCouple) {
+      const [dropsJson, freezesJson] = await Promise.all([
+        AsyncStorage.getItem(demoDropsKey(demoCouple.id)),
+        AsyncStorage.getItem(demoFreezesKey(demoCouple.id)),
+      ]);
+      setDrops(dropsJson ? JSON.parse(dropsJson) : seedDemoDrops(demoCouple.id));
+      setFreezeDates(freezesJson ? JSON.parse(freezesJson) : []);
+    }
     if (coupleJson) setCoupleState(JSON.parse(coupleJson));
     if (entriesJson) setEntries(JSON.parse(entriesJson));
     if (keepsakesJson) setKeepsakes(JSON.parse(keepsakesJson));
@@ -1054,6 +1134,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ]);
       setEntries(mergeEntryRows(entryRows ?? [], userId, revealedDates));
       setKeepsakes(mergeKeepsakeRows(keepsakeRows ?? [], userId));
+      const [{ data: dropRows }, { data: freezeRows }] = await Promise.all([
+        supabase
+          .from('drops')
+          .select('id, couple_id, from_user, kind, caption, storage_path, created_at')
+          .eq('couple_id', coupleRow.id)
+          .order('created_at', { ascending: false }),
+        supabase.from('streak_freezes').select('date').eq('couple_id', coupleRow.id),
+      ]);
+      setDrops((dropRows ?? []).map(mapDrop).filter((row): row is DropRecord => row !== null));
+      setFreezeDates((freezeRows ?? []).map((row) => row.date));
 
       // The checks can only be fetched once the item ids are known, so this is
       // a second round-trip rather than a fourth parallel query.
@@ -1075,6 +1165,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setEntries([]);
       setKeepsakes([]);
       setListItems([]);
+      setDrops([]);
+      setFreezeDates([]);
     }
 
     // Entitlement has to wait for `configurePurchases` — `checkIsPro()` returns
@@ -1212,6 +1304,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         () => { refreshListRef.current?.().catch(() => {}); },
       )
       .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'drops', filter: `couple_id=eq.${baseCouple.id}` },
+        () => { refreshDropsRef.current?.().catch(() => {}); },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'streak_freezes', filter: `couple_id=eq.${baseCouple.id}` },
+        () => { refreshFreezesRef.current?.().catch(() => {}); },
+      )
+      .on(
         // `list_item_checks` has no couple_id to filter on, so this fires for
         // every check in the database and the refresh is what scopes it. The
         // read is two small queries and RLS returns nothing for other couples,
@@ -1319,6 +1421,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { refreshKeepsakesRef.current = refreshKeepsakes; }, [refreshKeepsakes]);
   const refreshListRef = useRef(refreshList);
   useEffect(() => { refreshListRef.current = refreshList; }, [refreshList]);
+
+  const refreshDrops = useCallback(async (): Promise<void> => {
+    const coupleId = baseCouple?.id;
+    if (!coupleId) return;
+    if (isDemo) {
+      const raw = await AsyncStorage.getItem(demoDropsKey(coupleId));
+      setDrops(raw ? JSON.parse(raw) : seedDemoDrops(coupleId));
+      return;
+    }
+    if (!session) return;
+    const { data, error } = await supabase
+      .from('drops')
+      .select('id, couple_id, from_user, kind, caption, storage_path, created_at')
+      .eq('couple_id', coupleId)
+      .order('created_at', { ascending: false });
+    if (error) return;
+    setDrops((data ?? []).map(mapDrop).filter((row): row is DropRecord => row !== null));
+  }, [baseCouple?.id, isDemo, session]);
+
+  const refreshFreezes = useCallback(async (): Promise<void> => {
+    const coupleId = baseCouple?.id;
+    if (!coupleId) return;
+    if (isDemo) {
+      const raw = await AsyncStorage.getItem(demoFreezesKey(coupleId));
+      setFreezeDates(raw ? JSON.parse(raw) : []);
+      return;
+    }
+    if (!session) return;
+    const { data, error } = await supabase.from('streak_freezes').select('date').eq('couple_id', coupleId);
+    if (error) return;
+    setFreezeDates((data ?? []).map((row) => row.date));
+  }, [baseCouple?.id, isDemo, session]);
+
+  const refreshDropsRef = useRef(refreshDrops);
+  useEffect(() => { refreshDropsRef.current = refreshDrops; }, [refreshDrops]);
+  const refreshFreezesRef = useRef(refreshFreezes);
+  useEffect(() => { refreshFreezesRef.current = refreshFreezes; }, [refreshFreezes]);
 
   /**
    * Re-read the entitlement from RevenueCat's CustomerInfo and unlock (or lock)
@@ -1440,8 +1579,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    * migration alongside this change brings it in line with the same rules.
    */
   const streakState = React.useMemo(
-    () => computeStreakState(completedDates(entries), ritualDate),
-    [entries, ritualDate],
+    () => computeStreakState(completedDates(entries), ritualDate, freezeDates),
+    [entries, ritualDate, freezeDates],
   );
 
   /**
@@ -1496,6 +1635,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    * irony was exact: reloading it constantly is what made it stale.
    */
   const widgetSignatureRef = useRef<string | null>(null);
+  const widgetGenerationRef = useRef(0);
   useEffect(() => {
     const status: WidgetStatus = !isPartnerJoined(couple)
       ? 'unpaired'
@@ -1504,6 +1644,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : todayEntry?.submitted
           ? (todayEntry.partnerSubmitted ? 'ready' : 'waiting')
           : 'open';
+    const mine = user?.id ?? '';
+    const source = widgetSourceDrop(drops, mine);
+    const drop = buildWidgetDropPayload(source, couple?.partnerName || 'Your partner');
     const data = {
       streak: streakState.current,
       status,
@@ -1520,19 +1663,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         now: ritualDate,
         partnerJoined: isPartnerJoined(couple),
       }),
+      drop,
     };
     const signature = JSON.stringify(data);
     if (widgetSignatureRef.current === signature) return;
-    widgetSignatureRef.current = signature;
-    updateWidgetData(data);
+    const generation = (widgetGenerationRef.current += 1);
+    void (async () => {
+      if (source?.kind === 'photo' && source.storagePath) {
+        const bytes = await readDropBytes(source.storagePath);
+        if (widgetGenerationRef.current === generation) writeSharedWidgetImage(bytes);
+      } else if (widgetGenerationRef.current === generation) {
+        writeSharedWidgetImage(null);
+      }
+      if (widgetGenerationRef.current !== generation) return;
+      updateWidgetData(data);
+      widgetSignatureRef.current = signature;
+    })();
   }, [
     couple,
+    drops,
     entries,
     ritualDate,
     streakState,
     todayEntry?.revealed,
     todayEntry?.submitted,
     todayEntry?.partnerSubmitted,
+    user?.id,
   ]);
 
   /**
@@ -2096,6 +2252,103 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    *
    * Throws on failure so the caller can tell the truth about what happened.
    */
+  const sendDrop = useCallback(async (input: { kind: DropKind; caption?: string; localUri?: string }) => {
+    if (!couple || !user) throw new Error('Pair with your partner first.');
+    if (!canSendDrop(dropsSentOn(drops, user.id, ritualDate))) {
+      throw new Error(dropRateLimitCopy());
+    }
+    const checked = validateDrop({
+      kind: input.kind,
+      caption: input.caption ?? '',
+      hasPhoto: Boolean(input.localUri),
+    });
+    if (!checked.ok) throw new Error(checked.reason);
+    const id = newDropId();
+    let storagePath: string | null = null;
+    if (input.kind === 'photo' && input.localUri) {
+      storagePath = couple.isDemoMode
+        ? input.localUri
+        : await uploadDropPhoto({
+            coupleId: couple.id,
+            userId: user.id,
+            dropId: id,
+            localUri: input.localUri,
+          });
+    }
+    const record: DropRecord = {
+      id,
+      coupleId: couple.id,
+      fromUserId: user.id,
+      kind: input.kind,
+      caption: checked.caption,
+      storagePath,
+      createdAt: new Date().toISOString(),
+    };
+    if (couple.isDemoMode) {
+      const next = [record, ...drops];
+      await AsyncStorage.setItem(demoDropsKey(couple.id), JSON.stringify(next));
+      setDrops(next);
+      return;
+    }
+    const { error } = await supabase.from('drops').insert({
+      id,
+      couple_id: couple.id,
+      from_user: user.id,
+      kind: input.kind,
+      caption: checked.caption,
+      storage_path: storagePath,
+    });
+    if (error) throw new Error(error.message);
+    // The row is the delivery. A missing push token must not undo the send.
+    if (couple.partnerId) {
+      await supabase.functions
+        .invoke('send-nudge', {
+          body: { target_user_id: couple.partnerId, couple_id: couple.id, kind: input.kind },
+        })
+        .catch(() => {});
+    }
+    await refreshDrops();
+  }, [couple, drops, refreshDrops, ritualDate, user]);
+
+  const deleteDrop = useCallback(async (id: string) => {
+    if (!couple || !user) return;
+    const target = drops.find((drop) => drop.id === id);
+    if (!target || !canDeleteDrop({ viewerId: user.id, authorId: target.fromUserId })) {
+      throw new Error('You can only take back something you sent.');
+    }
+    if (couple.isDemoMode) {
+      const next = drops.filter((drop) => drop.id !== id);
+      await AsyncStorage.setItem(demoDropsKey(couple.id), JSON.stringify(next));
+      setDrops(next);
+      return;
+    }
+    if (target.storagePath) await removeDropPhoto(target.storagePath).catch(() => {});
+    const { error } = await supabase.from('drops').delete().eq('id', id);
+    if (error) throw new Error(error.message);
+    await refreshDrops();
+  }, [couple, drops, refreshDrops, user]);
+
+  const useStreakFreeze = useCallback(async (date: string) => {
+    if (!couple || !user) throw new Error('Pair with your partner first.');
+    if (freezeDates.includes(date)) return;
+    if (freezesRemaining(freezeDates, ritualDate) <= 0) {
+      throw new Error('Both rests this month are already used. A quiet night is still just a quiet night.');
+    }
+    if (couple.isDemoMode) {
+      const next = [...freezeDates, date];
+      await AsyncStorage.setItem(demoFreezesKey(couple.id), JSON.stringify(next));
+      setFreezeDates(next);
+      return;
+    }
+    const { error } = await supabase.from('streak_freezes').insert({
+      couple_id: couple.id,
+      date,
+      created_by: user.id,
+    });
+    if (error) throw new Error(error.message);
+    await refreshFreezes();
+  }, [couple, freezeDates, refreshFreezes, ritualDate, user]);
+
   const sendNudge = useCallback(async () => {
     if (isDemo) return;
     if (!couple?.partnerId) {
@@ -2139,6 +2392,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else {
       await cancelNightlyReminder();
       await cancelStreakProtection();
+      await cancelAnniversaryReminder();
     }
   }, []);
 
@@ -2158,6 +2412,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // A device nobody is signed into must not keep telling someone their trial
     // is ending — it is scheduled per-account and this device just left one.
     await cancelTrialEndingReminder();
+    await cancelAnniversaryReminder();
     setOnboardingComplete(false);
     setWhoPaysState(null);
     setUserState(null);
@@ -2165,6 +2420,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setEntries([]);
     setKeepsakes([]);
     setListItems([]);
+    setDrops([]);
+    setFreezeDates([]);
     setRevealedDates(new Set());
     setNotificationSettingsState(DEFAULT_NOTIFICATION_SETTINGS);
     setProEntitlement(false);
@@ -2190,6 +2447,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setEntries([]);
     setKeepsakes([]);
     setListItems([]);
+    setDrops([]);
+    setFreezeDates([]);
     setRevealedDates(new Set());
     // Re-read the real account if there is one behind the demo.
     if (sessionRef.current) {
@@ -2293,6 +2552,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deleteListItem,
         refreshList,
         checkMilestone,
+        drops,
+        sendDrop,
+        deleteDrop,
+        freezeDates,
+        useStreakFreeze,
         sendNudge,
         registerPushToken,
         exitDemoMode,

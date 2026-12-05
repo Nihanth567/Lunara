@@ -22,6 +22,31 @@ const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 interface NudgePayload {
   target_user_id?: string;
   couple_id?: string;
+  /**
+   * `nudge` is the nightly ritual ping. `photo` / `note` / `hug` are Locket
+   * drops. The body is chosen here, never from the client, so a caption
+   * cannot land on a lock screen. Keep the sentences in step with
+   * `dropPushBody` in lib/drops.ts.
+   */
+  kind?: 'nudge' | 'photo' | 'note' | 'hug';
+}
+
+function pushCopy(kind: NudgePayload['kind']): { title: string; body: string; screen: string; type: string } {
+  switch (kind) {
+    case 'photo':
+      return { title: 'Lunara', body: 'Your partner sent you a photo.', screen: 'drops', type: 'drop' };
+    case 'note':
+      return { title: 'Lunara', body: 'Your partner left you a note.', screen: 'drops', type: 'drop' };
+    case 'hug':
+      return { title: 'Lunara', body: 'Your partner sent you a hug.', screen: 'drops', type: 'drop' };
+    default:
+      return {
+        title: 'Lunara',
+        body: 'Your partner completed their answers for tonight. Ready to share yours?',
+        screen: 'tonight',
+        type: 'nudge',
+      };
+  }
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -57,7 +82,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Invalid or expired session' }, 401);
     }
 
-    const { target_user_id, couple_id } = (await req.json()) as NudgePayload;
+    const { target_user_id, couple_id, kind } = (await req.json()) as NudgePayload;
     if (!target_user_id || !couple_id) {
       return jsonResponse({ error: 'target_user_id and couple_id are required' }, 400);
     }
@@ -104,6 +129,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const copy = pushCopy(kind);
     const expoResponse = await fetch(EXPO_PUSH_URL, {
       method: 'POST',
       headers: {
@@ -113,9 +139,9 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         to: pushToken,
         sound: 'default',
-        title: 'Lunara',
-        body: 'Your partner completed their answers for tonight. Ready to share yours?',
-        data: { type: 'nudge', couple_id },
+        title: copy.title,
+        body: copy.body,
+        data: { type: copy.type, screen: copy.screen, couple_id },
       }),
     });
 
