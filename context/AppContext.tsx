@@ -62,6 +62,7 @@ import {
 import { readDropBytes, removeDropPhoto, uploadDropPhoto } from '@/lib/dropMedia';
 import { writeSharedWidgetImage } from '@/lib/widgetImage';
 import { freezesRemaining } from '@/lib/streakFreeze';
+import { canSendWeeklyDrop, weeklyDropCount } from '@/lib/economy';
 
 /** What a signed-in account already has on the server. */
 export interface RemoteAccountState {
@@ -2254,6 +2255,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    */
   const sendDrop = useCallback(async (input: { kind: DropKind; caption?: string; localUri?: string }) => {
     if (!couple || !user) throw new Error('Pair with your partner first.');
+    const weekly = canSendWeeklyDrop({
+      kind: input.kind,
+      sentThisWeek: weeklyDropCount(drops, user.id, ritualDate),
+      isPremium: couple.isSubscribed,
+    });
+    if (!weekly.ok) throw new Error(weekly.reason);
     if (!canSendDrop(dropsSentOn(drops, user.id, ritualDate))) {
       throw new Error(dropRateLimitCopy());
     }

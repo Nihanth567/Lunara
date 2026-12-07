@@ -15,6 +15,7 @@ import {
   Nunito_700Bold,
   Nunito_800ExtraBold,
 } from '@expo-google-fonts/nunito';
+import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p';
 import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
@@ -100,6 +101,7 @@ function RootLayoutNav() {
       <Stack.Screen name="drops" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="drop" options={{ animation: 'fade', presentation: 'fullScreenModal' }} />
       <Stack.Screen name="know-me" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="market" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="join/[code]" />
     </Stack>
   );
@@ -112,6 +114,7 @@ export default function RootLayout() {
     Nunito_600SemiBold,
     Nunito_700Bold,
     Nunito_800ExtraBold,
+    PressStart2P_400Regular,
   });
 
   useEffect(() => {

@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchGrowGuidance, getGrowGuidance, type GrowSuggestion } from '@/lib/growGuidance';
+import { AI_CONSENT_COPY, maySendToModel } from '@/lib/aiConsent';
 import { SpringPressable } from '@/components/SpringPressable';
 import { duration, pressScale, radius } from '@/constants/tokens';
 import { palette } from '@/constants/colors';
@@ -30,8 +32,16 @@ export function GrowGuidance({ growTexts, onShown, onDismiss }: Props) {
   // Templates render immediately; the model's version swaps in if it arrives.
   // `fetchGrowGuidance` never rejects, so there is no failure branch here.
   const [suggestions, setSuggestions] = useState<GrowSuggestion[]>(() => getGrowGuidance(growTexts));
+  const [consent, setConsent] = useState<boolean | null>(null);
 
   useEffect(() => {
+    AsyncStorage.getItem('lunara_ai_consent_v1')
+      .then((value) => setConsent(value === 'yes'))
+      .catch(() => setConsent(false));
+  }, []);
+
+  useEffect(() => {
+    if (!maySendToModel(consent === true)) return;
     let cancelled = false;
     fetchGrowGuidance(growTexts).then((result) => {
       if (cancelled || result.suggestions.length === 0) return;
@@ -41,7 +51,7 @@ export function GrowGuidance({ growTexts, onShown, onDismiss }: Props) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [consent]);
 
   const hasSuggestions = suggestions.length > 0;
   const shownRef = useRef(false);
@@ -88,6 +98,19 @@ export function GrowGuidance({ growTexts, onShown, onDismiss }: Props) {
       <Text style={styles.note}>
         A gentle suggestion, not clinical advice — and it may be written by a model.
       </Text>
+      {consent !== true && (
+        <View style={styles.consent}>
+          <Text style={styles.note}>{AI_CONSENT_COPY}</Text>
+          <SpringPressable
+            onPress={() => {
+              void AsyncStorage.setItem('lunara_ai_consent_v1', 'yes');
+              setConsent(true);
+            }}
+          >
+            <Text style={styles.consentYes}>Use OpenAI for this</Text>
+          </SpringPressable>
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -137,5 +160,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_400Regular',
     color: palette.content[2],
     lineHeight: 17,
+  },
+  consent: { gap: 8 },
+  consentYes: {
+    fontSize: 14,
+    fontFamily: 'Nunito_700Bold',
+    color: palette.accent.glow,
   },
 });

@@ -10,6 +10,7 @@ import {
   type ScrollView,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -26,6 +27,7 @@ import { SpringPressable } from '@/components/SpringPressable';
 import { RitualCard, CardType } from '@/components/RitualCard';
 import { StreakSpotlight } from '@/components/StreakSpotlight';
 import { StreakFreezeCard } from '@/components/StreakFreezeCard';
+import { LanternLoft } from '@/components/LanternLoft';
 import { HoldToHug } from '@/components/HoldToHug';
 import { TogetherPointsChip } from '@/components/TogetherPointsChip';
 import { CoupleCompanion } from '@/components/CoupleCompanion';
@@ -180,7 +182,14 @@ function TonightHero({
       <Text style={styles.heroGreeting} maxFontSizeMultiplier={maxFontScale}>
         {greeting}
       </Text>
-      <CoupleCompanion state={state} streak={streak} size="hero" showLabel label={label} />
+      <CoupleCompanion
+        state={state}
+        streak={streak}
+        sharedNights={togetherPoints}
+        size="hero"
+        showLabel
+        label={label}
+      />
       <TogetherPointsChip points={togetherPoints} />
     </View>
   );
@@ -513,6 +522,7 @@ export default function TonightScreen() {
     partnerWaitingOnYou,
     freezeDates,
     useStreakFreeze,
+    drops,
   } = useApp();
 
   const [grateful, setGrateful] = useState(todayEntry?.grateful ?? '');
@@ -733,6 +743,14 @@ export default function TonightScreen() {
       // Celebrate only once the night is actually saved. Firing on tap meant
       // the phone congratulated people for writes that never landed.
       haptic.success();
+      const [seen, invited] = await Promise.all([
+        AsyncStorage.getItem('lunara_paywall_after_lantern_v1'),
+        AsyncStorage.getItem('lunara_joined_as_invitee_v1'),
+      ]);
+      if (!seen && invited !== '1' && !couple?.isSubscribed) {
+        await AsyncStorage.setItem('lunara_paywall_after_lantern_v1', '1');
+        router.push('/(modals)/paywall?source=lantern' as never);
+      }
       // The screen is about to become a different screen (the cards give way
       // to the waiting fox), and it would otherwise keep the scroll offset of
       // the submit button — landing someone halfway down a card they have
@@ -892,6 +910,19 @@ export default function TonightScreen() {
           one of the state cards below is showing the same creature at hero
           size, and two of it on one screen turns a companion into a motif.
         */}
+        <LanternLoft
+          sharedNights={couple?.togetherPoints ?? 0}
+          night={todayEntry}
+          walking={Boolean(todayEntry?.submitted && todayEntry?.partnerSubmitted && todayEntry?.revealed)}
+          partnerNote={
+            drops.find((drop) => drop.fromUserId !== user?.id)?.caption ?? null
+          }
+          foxName="Your fox"
+          onLanterns={() => scrollRef.current?.scrollTo({ y: 420, animated: true })}
+          onMail={() => router.push('/drops' as never)}
+          onFox={() => router.push('/market' as never)}
+        />
+
         {!isSubmitted ? (
           <TonightHero
             state={companion.state}

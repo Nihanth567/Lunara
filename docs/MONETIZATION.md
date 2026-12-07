@@ -40,8 +40,9 @@ day-18 reminder.
 
 | Package | Product ID | Price | Intro |
 |---|---|---|---|
-| Yearly (**default**) | `lunara_premium_yearly` | $48 / year | 14-day free trial |
-| Weekly | `lunara_premium_weekly` | $2.99 / week | 14-day free trial |
+| Yearly (**default**) | `lunara_premium_yearly` | $29.99 / year | 7-day free trial |
+| Weekly | `lunara_premium_weekly` | $2.99 / week | no trial |
+| First year, after Not now | `lunara_premium_yearly_first_year` | $19.99 for the first year, then the regular yearly price | no trial |
 
 These are the only two products the app expects. Monthly is no longer sold: if
 a monthly product exists, leave it out of the offering. The paywall drops it
@@ -97,8 +98,21 @@ offering per person; the app reads `metadata.paywall_variant`:
 
 Set the same key on each experiment offering. `EXPO_PUBLIC_PAYWALL_VARIANT`
 overrides only when the offering has no recognised value, for a local check.
-Annual is pre-selected. The large price is the billed amount (`$48/year`),
+Annual is pre-selected. The large price is the billed amount (`$29.99/year`),
 and the per-week figure is secondary. There is no countdown and no fake discount.
+
+Further offering metadata, for the planned tests (the store still owns the
+real price and the real intro offer; these keys only label the arm):
+
+| Key | Values |
+|---|---|
+| `trial_arm` | `7` or `14` |
+| `price_arm` | `29.99` or `39.99` |
+| `decline_offer` | `on` (default) or `off` |
+
+The decline product id is `lunara_premium_yearly_first_year`. It is hidden from
+the main plan list and shown once after Not now, only when that package is in
+the offering and `decline_offer` is not `off`.
 
 ## 3. Offering
 

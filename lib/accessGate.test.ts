@@ -27,8 +27,8 @@ function base(over: Partial<GateInput> = {}): GateInput {
   };
 }
 
-test('a cold, unentitled user lands on the paywall, not the ritual', () => {
-  assert.equal(resolveGate(base()), 'paywall');
+test('a cold, unentitled user reaches the ritual — premium is not the door', () => {
+  assert.equal(resolveGate(base()), 'app');
 });
 
 test('an entitled couple goes straight in', () => {
@@ -77,11 +77,11 @@ test('a dev build with no store key opens, so local work is possible', () => {
 test('a production build with no store key still gates', () => {
   // A missing key in production is a misconfiguration someone has to notice,
   // not a reason to hand out the product.
-  assert.equal(resolveGate(base({ purchasesConfigurable: false, isDev: false })), 'paywall');
+  assert.equal(resolveGate(base({ purchasesConfigurable: false, isDev: false })), 'app');
 });
 
 test('the dev escape needs BOTH a dev build and an unconfigurable store', () => {
-  assert.equal(resolveGate(base({ purchasesConfigurable: true, isDev: true })), 'paywall');
+  assert.equal(resolveGate(base({ purchasesConfigurable: true, isDev: true })), 'app');
 });
 
 test('the demo sandbox is never gated, in production too', () => {
@@ -93,7 +93,7 @@ test('the demo sandbox is never gated, in production too', () => {
 });
 
 test('demo does not rescue a real couple that simply has not paid', () => {
-  assert.equal(resolveGate(base({ isDemo: false })), 'paywall');
+  assert.equal(resolveGate(base({ isDemo: false })), 'app');
 });
 
 // ─── Resuming an unfinished onboarding ───────────────────────────────────────

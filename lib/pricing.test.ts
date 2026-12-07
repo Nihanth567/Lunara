@@ -33,8 +33,8 @@ test('no saving, no badge', () => {
   assert.equal(yearlySavingsPercent(Number.NaN, 48), null);
 });
 
-test('the written default trial is an Apple-allowed 14 days', () => {
-  assert.equal(DEFAULT_TRIAL_DAYS, 14);
+test('the written default trial is an Apple-allowed 7 days', () => {
+  assert.equal(DEFAULT_TRIAL_DAYS, 7);
 });
 
 test('a 21-day trial reads "21-day" whether the store says days or weeks', () => {
