@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
+import { writeSharedDoodle } from '@/lib/widgetImage';
 import { coupleQuestionNight, soloCanAttach, soloReveal, type SoloAnswer } from '@/lib/questionNight';
 import { activeMood, type Mood, type StoredMood } from '@/lib/moodWeather';
 import { doodleSendAllowed } from '@/lib/doodleAccess';
@@ -96,7 +97,7 @@ export function useLaunch() {
     await AsyncStorage.setItem(CUSTOM_KEY, JSON.stringify(stored));
   }
 
-  async function addDoodle(fromName: string) {
+  async function addDoodle(fromName: string, png?: Uint8Array | null) {
     if (!doodleSendAllowed(sends, Date.now())) return false;
     const nextSends = [...sends, Date.now()];
     const next = [{ id: `doodle-${Date.now()}`, at: new Date().toISOString(), fromName }, ...doodles];
@@ -104,8 +105,10 @@ export function useLaunch() {
     setDoodles(next);
     await AsyncStorage.setItem(DOODLE_SENDS, JSON.stringify(nextSends));
     await AsyncStorage.setItem(DOODLE_KEY, JSON.stringify(next));
-    if (couple && user && !couple.isDemoMode) {
+    if (png && png.byteLength > 0) writeSharedDoodle(png);
+    if (couple && user && !couple.isDemoMode && png && png.byteLength > 0) {
       const path = `${couple.id}/${user.id}/${next[0].id}.png`;
+      await supabase.storage.from('doodles').upload(path, png, { contentType: 'image/png', upsert: true }).then(() => undefined, () => undefined);
       await supabase.rpc('send_doodle', { p_path: path }).then(() => undefined, () => undefined);
     }
     return true;
