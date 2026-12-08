@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Moonlit cove tokens. Components read these names and never a hex of their own.
@@ -132,8 +134,41 @@ export function themeColors(name: ThemeName): ThemeColors {
   return name === 'dark' ? night : day;
 }
 
-export function useTheme(): { name: ThemeName; colors: ThemeColors } {
+export type AppearanceChoice = 'system' | 'light' | 'dark';
+
+const APPEARANCE_KEY = 'lunara_appearance_v1';
+let appearanceChoice: AppearanceChoice = 'system';
+const appearanceListeners = new Set<() => void>();
+
+export function appearance(): AppearanceChoice {
+  return appearanceChoice;
+}
+
+export async function loadAppearance(): Promise<void> {
+  const stored = await AsyncStorage.getItem(APPEARANCE_KEY);
+  if (stored === 'light' || stored === 'dark' || stored === 'system') {
+    appearanceChoice = stored;
+    appearanceListeners.forEach((listener) => listener());
+  }
+}
+
+export async function saveAppearance(next: AppearanceChoice): Promise<void> {
+  appearanceChoice = next;
+  await AsyncStorage.setItem(APPEARANCE_KEY, next);
+  appearanceListeners.forEach((listener) => listener());
+}
+
+export function useTheme(): { name: ThemeName; colors: ThemeColors; appearance: AppearanceChoice } {
   const scheme = useColorScheme();
-  const name: ThemeName = scheme === 'dark' ? 'dark' : 'light';
-  return { name, colors: themeColors(name) };
+  const [choice, setChoice] = useState(appearanceChoice);
+  useEffect(() => {
+    const listener = () => setChoice(appearanceChoice);
+    appearanceListeners.add(listener);
+    void loadAppearance();
+    return () => {
+      appearanceListeners.delete(listener);
+    };
+  }, []);
+  const name: ThemeName = choice === 'system' ? (scheme === 'dark' ? 'dark' : 'light') : choice;
+  return { name, colors: themeColors(name), appearance: choice };
 }

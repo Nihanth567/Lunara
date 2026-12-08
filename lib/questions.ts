@@ -242,6 +242,25 @@ export function kindOrder(coupleId: string, kind: QuestionKind): number[] {
   return order;
 }
 
+export const QUESTION_KINDS: QuestionKind[] = [
+  'good_news',
+  'thank_you',
+  'snapshot',
+  'play',
+  'plans',
+  'remember',
+  'check_in',
+];
+
+/** Plus can answer from another day's kind. The scheduled kind is not in the list. */
+export function bonusKinds(today: QuestionKind): QuestionKind[] {
+  return QUESTION_KINDS.filter((kind) => kind !== today);
+}
+
+export function bonusQuestion(coupleId: string, kind: QuestionKind, occurrence = 0): Prompt {
+  return promptAt(coupleId, kind, occurrence);
+}
+
 export function promptAt(coupleId: string, kind: QuestionKind, occurrence: number): Prompt {
   const order = kindOrder(coupleId, kind);
   const slot = order[((occurrence % 10) + 10) % 10];

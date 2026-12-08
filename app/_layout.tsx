@@ -83,6 +83,7 @@ function RootLayoutNav() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(onboarding)" />
       <Stack.Screen name="(app)" />
+      <Stack.Screen name="settings" />
       <Stack.Screen name="answer" options={{ presentation: 'modal' }} />
       <Stack.Screen name="send" options={{ presentation: 'modal' }} />
       <Stack.Screen name="night/[date]" />

@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * The haptic map. A Settings switch and the system setting both have to allow it.
@@ -8,8 +9,17 @@ import * as Haptics from 'expo-haptics';
 
 let hapticsOn = true;
 
-export function setHapticsEnabled(on: boolean) {
+const HAPTICS_KEY = 'lunara_haptics_v1';
+
+export async function loadHapticsEnabled(): Promise<void> {
+  const stored = await AsyncStorage.getItem(HAPTICS_KEY);
+  if (stored === '0') hapticsOn = false;
+  if (stored === '1') hapticsOn = true;
+}
+
+export async function saveHapticsEnabled(on: boolean): Promise<void> {
   hapticsOn = on;
+  await AsyncStorage.setItem(HAPTICS_KEY, on ? '1' : '0');
 }
 
 export function hapticsEnabled(): boolean {

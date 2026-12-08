@@ -1,24 +1,19 @@
 import React, { useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { maxFontScale, type } from '@/constants/type';
 import { space, useTheme } from '@/constants/theme';
 import { PrimaryButton, TextButton } from '@/components/ui/Chrome';
 import { SpringPressable } from '@/components/SpringPressable';
-import { haptic } from '@/lib/haptics';
 import { useApp } from '@/context/AppContext';
 import { isPro } from '@/lib/entitlements';
-import { deletionKeepsBilling } from '@/lib/billingCopy';
-import { supabase } from '@/lib/supabase';
 import { canStartPromise } from '@/lib/promises';
 
 export default function UsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { user, couple, entries, keepsakes, signOut, deleteAccount, exitDemoMode, refreshSharedState } = useApp();
+  const { user, couple, entries } = useApp();
   const [since, setSince] = useState<string | null>(null);
   const [next, setNext] = useState<string | null>(null);
   React.useEffect(() => {
@@ -30,86 +25,6 @@ export default function UsScreen() {
   const nights = entries.filter((entry) => entry.submitted && entry.partnerSubmitted).length;
   const partner = couple?.partnerName || 'your partner';
   const active = 0;
-
-  const exportAll = async () => {
-    try {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        profile: { name: user?.name ?? '' },
-        nights: entries.map((entry) => ({
-          date: entry.date,
-          answer: entry.answer ?? entry.grateful,
-          grateful: entry.grateful,
-          cute: entry.cute,
-          grow: entry.grow,
-          reply: entry.myReaction ?? null,
-        })),
-        keepsakes: keepsakes.map((item) => ({ question: item.questionKey, answer: item.myAnswer })),
-      };
-      const path = `${FileSystem.cacheDirectory}lunara-export.json`;
-      await FileSystem.writeAsStringAsync(path, JSON.stringify(payload, null, 2));
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(path, { mimeType: 'application/json', UTI: 'public.json' });
-      }
-      haptic.success();
-    } catch {
-      haptic.error();
-      Alert.alert('Could not export', 'Your copy did not build just now. Try again in a moment.');
-    }
-  };
-
-  const leave = () => {
-    Alert.alert(
-      `Leave ${partner}?`,
-      "You'll each keep your own memories. If you pay for Plus, it stays with you, and it can cover a new partner after 7 days.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                const { error } = await supabase.rpc('unpair_couple');
-                if (error) throw new Error(error.message);
-                await refreshSharedState();
-                haptic.success();
-                router.replace('/(onboarding)/invite');
-              } catch (error) {
-                haptic.error();
-                Alert.alert('Could not leave', error instanceof Error ? error.message : 'Try again.');
-              }
-            })();
-          },
-        },
-      ],
-    );
-  };
-
-  const removeAccount = () => {
-    const billing = isPro(couple)
-      ? `\n\n${deletionKeepsBilling(Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web')}`
-      : '';
-    Alert.alert(
-      'Delete my account',
-      `This erases your profile and every night you wrote. Shared nights leave your partner's Memories too.${billing}`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete my account',
-          style: 'destructive',
-          onPress: () => {
-            void deleteAccount()
-              .then(() => router.replace('/(onboarding)/welcome'))
-              .catch((error: unknown) => {
-                haptic.error();
-                Alert.alert('Could not delete your account', error instanceof Error ? error.message : 'Try again in a moment.');
-              });
-          },
-        },
-      ],
-    );
-  };
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
@@ -153,28 +68,14 @@ export default function UsScreen() {
           {isPro(couple) ? `Lunara Plus. Covers you and ${partner}` : 'Lunara Plus. Try it free for a week'}
         </Text>
       </SpringPressable>
-      <View style={{ marginTop: space.s8, gap: space.s3 }}>
-        <Text style={[type.headline, { color: colors.text }]}>Privacy and data</Text>
-        <Text style={[type.callout, { color: colors.text2 }]}>A copy of every night, photo and voice note, yours to keep.</Text>
-        <TextButton label="Export everything" onPress={() => void exportAll()} />
-        <TextButton label="Privacy Policy" onPress={() => router.push('/(modals)/privacy')} />
-        <TextButton label="Terms" onPress={() => router.push('/(modals)/terms')} />
-        <TextButton label="Delete my account" onPress={removeAccount} />
-        {couple && !couple.isDemoMode ? <TextButton label="Leave this couple" onPress={leave} /> : null}
-        {couple?.isDemoMode ? (
-          <TextButton
-            label="Leave the practice night"
-            onPress={() => {
-              void exitDemoMode().then(() => router.replace('/(onboarding)/invite'));
-            }}
-          />
-        ) : null}
-        <TextButton
-          label="Sign out"
-          onPress={() => {
-            void signOut().then(() => router.replace('/(onboarding)/welcome'));
-          }}
-        />
+      <View style={{ marginTop: space.s8, gap: space.s2 }}>
+        <TextButton label="Notifications" onPress={() => router.push('/settings/notifications')} />
+        <TextButton label="Reminder time" onPress={() => router.push('/settings/reminder')} />
+        <TextButton label="Appearance" onPress={() => router.push('/settings/appearance')} />
+        <TextButton label="Sound and haptics" onPress={() => router.push('/settings/haptics')} />
+        <TextButton label="Privacy and data" onPress={() => router.push('/settings/privacy')} />
+        <TextButton label="Couple" onPress={() => router.push('/settings/couple')} />
+        <TextButton label="Help" onPress={() => router.push('/settings/help')} />
       </View>
     </ScrollView>
   );

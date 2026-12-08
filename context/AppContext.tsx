@@ -26,6 +26,7 @@ import { KEEPSAKE_QUESTIONS } from '@/constants/keepsakeQuestions';
 import type { VoiceSlot } from '@/lib/voiceNotes';
 import { togetherPoints as computeTogetherPoints } from '@/lib/togetherPoints';
 import { weekDotString, weekDots } from '@/lib/stones';
+import { demoHistoryOffsets, scheduleDemoPartner, DEMO_PARTNER_LINE, DEMO_PARTNER_REPLY, DEMO_REPLY_DELAY_MS } from '@/lib/demoLoop';
 import {
   NotificationSettings,
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -773,7 +774,7 @@ function generateDemoEntries(): DailyEntry[] {
 
   return content.map((c, i) => {
     const date = new Date();
-    date.setDate(date.getDate() - (i + 1));
+    date.setDate(date.getDate() - demoHistoryOffsets()[i]);
     return {
       date: toDateKey(date),
       ...c,
@@ -1976,7 +1977,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     if (isDemo) {
       const existing = entries.find((e) => e.date === today);
-      const next = { ...(existing ?? emptyEntry(today, true)), ...updates };
+      const next = { ...(existing ?? emptyEntry(today)), ...updates };
       await persistDemoEntries(entries.some((e) => e.date === today)
         ? entries.map((e) => (e.date === today ? next : e))
         : [...entries, next]);
@@ -2001,11 +2002,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     if (isDemo) {
       const existing = entries.find((e) => e.date === today);
-      const next = { ...(existing ?? emptyEntry(today, true)), ...updates, submitted: true };
+      const next = { ...(existing ?? emptyEntry(today)), ...updates, submitted: true };
       await persistDemoEntries(entries.some((e) => e.date === today)
         ? entries.map((e) => (e.date === today ? next : e))
         : [...entries, next]);
-      if (couple && user && !next.partnerSubmitted) {
+      if (couple && user && scheduleDemoPartner(Boolean(next.partnerSubmitted))) {
         const sealedDate = today;
         setTimeout(() => {
           setEntries((current) => {
@@ -2014,16 +2015,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 ? {
                     ...entry,
                     partnerSubmitted: true,
-                    partnerAnswer: 'The same, from over here.',
+                    partnerAnswer: DEMO_PARTNER_LINE,
                     revealed: true,
-                    partnerReaction: 'love',
+                    partnerReaction: DEMO_PARTNER_REPLY,
                   }
                 : entry
             ));
             void AsyncStorage.setItem(KEYS.DEMO_ENTRIES, JSON.stringify(updated));
             return updated;
           });
-        }, 20000);
+        }, DEMO_REPLY_DELAY_MS);
       }
     } else {
       if (!session) throw new NotSignedInError();

@@ -7,6 +7,8 @@ import {
   PROMPTS,
   WEEKDAY_KIND,
   anniversaryPrompt,
+  bonusKinds,
+  bonusQuestion,
   kindForWeekday,
   kindOrder,
   promptPassesCopyRules,
@@ -57,6 +59,16 @@ test('specials override the weekday, and a swap is a different prompt', () => {
   const swapped = swapFrom('c', scheduled);
   assert.notEqual(swapped.key, scheduled.key);
   assert.equal(swapped.kind, scheduled.kind);
+});
+
+test('a Plus bonus comes from another kind and is not tonight’s prompt', () => {
+  const tonight = tonightQuestion({ coupleId: 'couple-a', weekday: 1, occurrence: 0 });
+  const others = bonusKinds('good_news');
+  assert.equal(others.includes('good_news'), false);
+  assert.equal(others.length, 6);
+  const bonus = bonusQuestion('couple-a', 'play', 0);
+  assert.equal(bonus.kind, 'play');
+  assert.notEqual(bonus.key, tonight.key);
 });
 
 test('every prompt is a sentence a person wrote', () => {

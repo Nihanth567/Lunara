@@ -19,7 +19,7 @@ import {
 } from 'expo-audio';
 import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
 import { SpringPressable } from '@/components/SpringPressable';
-import { formatDuration, VOICE_NOTE_MAX_SECONDS } from '@/lib/voiceNotes';
+import { formatDuration } from '@/lib/voiceNotes';
 import { haptic } from '@/lib/haptics';
 import { askWithReason } from '@/lib/permissions';
 import { hitSlopFor, pressScale, radius } from '@/constants/tokens';
@@ -50,6 +50,8 @@ interface Props {
    */
   onTranscribe?: () => Promise<void> | void;
   disabled?: boolean;
+  /** Stops the take at this many seconds. Free nights are 15. Plus is 60. */
+  maxSeconds?: number;
 }
 
 /**
@@ -67,6 +69,7 @@ export function VoiceNoteRecorder({
   onDelete,
   onTranscribe,
   disabled,
+  maxSeconds = 15,
 }: Props) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 250);
@@ -153,8 +156,8 @@ export function VoiceNoteRecorder({
 
   // Stop on our own at the cap rather than letting a note run indefinitely.
   useEffect(() => {
-    if (recording && seconds >= VOICE_NOTE_MAX_SECONDS) void stop();
-  }, [recording, seconds, stop]);
+    if (recording && seconds >= maxSeconds) void stop();
+  }, [recording, seconds, stop, maxSeconds]);
 
   const start = async () => {
     if (busy || disabled) return;
@@ -321,7 +324,7 @@ export function VoiceNoteRecorder({
             : 'Or say it out loud'}
       </Text>
       {recording && (
-        <Text style={styles.remaining}>{formatDuration(VOICE_NOTE_MAX_SECONDS - seconds)} left</Text>
+        <Text style={styles.remaining}>{formatDuration(maxSeconds - seconds)} left</Text>
       )}
     </SpringPressable>
   );

@@ -3,6 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { maxFontScale, maxFontScaleDisplay, type } from '@/constants/type';
 import { kindColor, partnerColor, space, useTheme } from '@/constants/theme';
+import { bonusKinds, type QuestionKind } from '@/lib/questions';
 import { CoveScene } from '@/components/cove/CoveScene';
 import { Paper, PrimaryButton, TextButton } from '@/components/ui/Chrome';
 import { SpringPressable } from '@/components/SpringPressable';
@@ -31,6 +32,7 @@ export default function TonightScreen() {
   const tonight = useTonight();
   const [colorName, setColorName] = useState('coral');
   const [holding, setHolding] = useState(false);
+  const [bonusOpen, setBonusOpen] = useState(false);
 
   React.useEffect(() => {
     void AsyncStorage.getItem('lunara_color_v1').then((value) => {
@@ -173,6 +175,23 @@ export default function TonightScreen() {
           {tonight.state.secondary === 'Edit my answer' ? (
             <TextButton label="Edit my answer" onPress={() => router.push('/answer')} />
           ) : null}
+          {!tonight.state.id || tonight.state.id === 'neither' || tonight.state.id === 'quiet_morning' ? (
+            tonight.plus ? (
+              <TextButton label="Another kind" onPress={() => setBonusOpen((open) => !open)} />
+            ) : (
+              <TextButton label="Another kind" onPress={() => router.push('/(modals)/paywall')} />
+            )
+          ) : null}
+          {bonusOpen ? bonusKinds(tonight.kind).map((kindName) => (
+            <TextButton
+              key={kindName}
+              label={kindColor[kindName].label}
+              onPress={() => {
+                void tonight.chooseBonus(kindName as QuestionKind);
+                setBonusOpen(false);
+              }}
+            />
+          )) : null}
         </View>
       </Paper>
       <View style={{ height: 120 }} />

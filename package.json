@@ -17,7 +17,7 @@
     "build:production": "node init && eas build --profile production",
     "submit:ios": "eas submit --platform ios",
     "test:streak": "node --test lib/streak.test.ts",
-    "test": "node --test lib/streak.test.ts lib/accessGate.test.ts lib/togetherPoints.test.ts lib/dailyPrompts.test.ts lib/weeklyRecap.test.ts lib/pricing.test.ts lib/paywall.test.ts lib/drops.test.ts lib/knowMe.test.ts lib/anniversary.test.ts lib/promises.test.ts lib/questions.test.ts lib/moonPhase.test.ts lib/stones.test.ts lib/tonightState.test.ts lib/replies.test.ts lib/notificationsCopy.test.ts",
+    "test": "node --test lib/streak.test.ts lib/accessGate.test.ts lib/togetherPoints.test.ts lib/dailyPrompts.test.ts lib/weeklyRecap.test.ts lib/pricing.test.ts lib/paywall.test.ts lib/drops.test.ts lib/knowMe.test.ts lib/anniversary.test.ts lib/promises.test.ts lib/questions.test.ts lib/moonPhase.test.ts lib/stones.test.ts lib/tonightState.test.ts lib/replies.test.ts lib/notificationsCopy.test.ts lib/demoLoop.test.ts",
     "lint:copy": "node scripts/copy-lint.mjs",
     "test:gate": "node --test lib/accessGate.test.ts",
     "test:points": "node --test lib/togetherPoints.test.ts",
