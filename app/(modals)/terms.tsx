@@ -4,7 +4,6 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { StarField } from '@/components/StarField';
 import { SpringPressable } from '@/components/SpringPressable';
 import { pressScale, radius } from '@/constants/tokens';
 import { palette } from '@/constants/colors';
@@ -73,7 +72,7 @@ export default function TermsScreen() {
 
   return (
     <LinearGradient colors={[palette.ink[0], palette.ink[1], palette.ink[3]]} style={styles.container}>
-      <StarField />
+      <View style={{ height: 0 }} />
       <SpringPressable
         style={[styles.closeButton, { top: insets.top + 12 }]}
         onPress={() => router.back()}
@@ -131,11 +130,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   content: { paddingHorizontal: 26 },
-  title: { fontSize: 26, fontFamily: 'Nunito_800ExtraBold', color: palette.content[0], marginBottom: 4 },
-  effectiveDate: { fontSize: 12, fontFamily: 'Nunito_600SemiBold', color: palette.content[2], marginBottom: 24 },
+  title: { fontSize: 26, fontFamily: 'Fraunces_600SemiBold', color: palette.content[0], marginBottom: 4 },
+  effectiveDate: { fontSize: 12, fontFamily: 'Fraunces_500Medium', color: palette.content[2], marginBottom: 24 },
   section: { marginBottom: 22, gap: 8 },
-  heading: { fontSize: 16, fontFamily: 'Nunito_700Bold', color: palette.content[0] },
-  body: { fontSize: 14, fontFamily: 'Nunito_400Regular', color: palette.content[1], lineHeight: 21 },
+  heading: { fontSize: 16, fontFamily: 'Fraunces_600SemiBold', color: palette.content[0] },
+  body: { fontSize: 14, fontFamily: 'Fraunces_400Regular', color: palette.content[1], lineHeight: 21 },
   bodyLink: { color: palette.content[1], flexShrink: 1 },
   // minHeight keeps the tappable row at the 48pt floor even when the copy is short.
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },

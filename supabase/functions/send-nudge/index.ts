@@ -28,28 +28,28 @@ interface NudgePayload {
    * cannot land on a lock screen. Keep the sentences in step with
    * `dropPushBody` in lib/drops.ts.
    */
-  kind?: 'nudge' | 'photo' | 'note' | 'hug' | 'promise';
+  kind?: 'nudge' | 'photo' | 'note' | 'hug' | 'promise' | 'answered' | 'opened';
 }
 
-function pushCopy(kind: NudgePayload['kind']): { title: string; body: string; screen: string; type: string } {
+function pushCopy(kind: NudgePayload['kind'], name: string): { title: string; body: string; screen: string; type: string } {
+  const who = name || 'Your partner';
   switch (kind) {
     case 'photo':
-      return { title: 'Lunara', body: 'Your partner sent you a photo.', screen: 'drops', type: 'drop' };
+      return { title: 'Lunara', body: `${who} sent you a photo.`, screen: 'send', type: 'drop' };
     case 'note':
-      return { title: 'Lunara', body: 'Your partner left you a note.', screen: 'drops', type: 'drop' };
+      return { title: 'Lunara', body: `${who} sent you a note.`, screen: 'send', type: 'drop' };
     case 'hug':
-      return { title: 'Lunara', body: 'Your partner sent you a hug.', screen: 'drops', type: 'drop' };
+      return { title: 'Lunara', body: `${who} is thinking of you.`, screen: 'tonight', type: 'hold' };
     case 'promise':
-      return {
-        title: 'Lunara',
-        body: 'The fox is by the door, whenever you like.',
-        screen: 'promises',
-        type: 'promise',
-      };
+      return { title: 'Lunara', body: `${who} made a promise: a new promise`, screen: 'promises', type: 'promise' };
+    case 'answered':
+      return { title: 'Lunara', body: `${who} answered tonight's question. Yours opens theirs.`, screen: 'tonight', type: 'answered' };
+    case 'opened':
+      return { title: 'Lunara', body: "Tonight's notes are open.", screen: 'tonight', type: 'opened' };
     default:
       return {
         title: 'Lunara',
-        body: 'Your partner completed their answers for tonight. Ready to share yours?',
+        body: `${who} answered tonight's question. Yours opens theirs.`,
         screen: 'tonight',
         type: 'nudge',
       };
@@ -136,7 +136,12 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const copy = pushCopy(kind);
+    const { data: callerProfile } = await admin
+      .from('profiles')
+      .select('name')
+      .eq('id', caller.id)
+      .maybeSingle();
+    const copy = pushCopy(kind, callerProfile?.name?.split(' ')[0] || 'Your partner');
     const expoResponse = await fetch(EXPO_PUSH_URL, {
       method: 'POST',
       headers: {

@@ -53,6 +53,7 @@ export type Database = {
           member_count: number
           start_date: string
           together_points: number
+          next_together: string | null
         }
         Insert: {
           created_at?: string
@@ -95,6 +96,11 @@ export type Database = {
           voice_grateful_duration_ms: number | null
           voice_grow: string | null
           voice_grow_duration_ms: number | null
+          prompt_key: string | null
+          answer: string
+          answer_photo_path: string | null
+          answer_voice_path: string | null
+          answer_voice_duration_ms: number | null
         }
         Insert: {
           couple_id: string
@@ -114,6 +120,11 @@ export type Database = {
           voice_grateful_duration_ms?: number | null
           voice_grow?: string | null
           voice_grow_duration_ms?: number | null
+          prompt_key?: string | null
+          answer?: string
+          answer_photo_path?: string | null
+          answer_voice_path?: string | null
+          answer_voice_duration_ms?: number | null
         }
         Update: {
           couple_id?: string
@@ -133,6 +144,11 @@ export type Database = {
           voice_grateful_duration_ms?: number | null
           voice_grow?: string | null
           voice_grow_duration_ms?: number | null
+          prompt_key?: string | null
+          answer?: string
+          answer_photo_path?: string | null
+          answer_voice_path?: string | null
+          answer_voice_duration_ms?: number | null
         }
         Relationships: [
           {
@@ -256,6 +272,11 @@ export type Database = {
           is_subscribed: boolean
           name: string
           pronouns: string | null
+          color: string | null
+          otter_fur: number
+          otter_thing: number
+          more_of: string[]
+          living: string | null
           revenuecat_app_user_id: string | null
           updated_at: string
         }
@@ -420,6 +441,8 @@ export type Database = {
           id: string
           schedule: string
           title: string
+          mode: string
+          timeframe: string
         }
         Insert: {
           completed_at?: string | null
@@ -564,6 +587,18 @@ export type Database = {
       prove_promise: {
         Args: { p_promise: string; p_drop: string }
         Returns: Json
+      }
+      create_shared_promise: {
+        Args: { p_title: string; p_mode: string; p_timeframe: string }
+        Returns: string
+      }
+      tick_promise: {
+        Args: { p_promise: string }
+        Returns: Json
+      }
+      swap_prompt: {
+        Args: { p_date: string; p_key: string }
+        Returns: string
       }
     }
     Enums: {

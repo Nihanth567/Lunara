@@ -111,7 +111,7 @@ export function VoiceNoteRecorder({
       haptic.error();
       Alert.alert(
         'Voice note',
-        'That recording didn’t upload — the connection may have dropped. Your written note is safe.',
+        'That recording did not upload. The network may have dropped. Your written note is safe.',
         [
           { text: 'Discard', style: 'cancel' },
           { text: 'Try again', onPress: () => void save(uri, recordedMs) },
@@ -144,7 +144,7 @@ export function VoiceNoteRecorder({
       if (uri) await save(uri, recordedMs);
     } catch {
       haptic.error();
-      Alert.alert('Voice note', 'That recording didn’t save. Your written note is safe — feel free to try again.');
+      Alert.alert('Voice note', 'That recording did not save. Your written note is safe. Feel free to try again.');
     } finally {
       stoppingRef.current = false;
       setBusy(false);
@@ -217,7 +217,7 @@ export function VoiceNoteRecorder({
       // Was a bare try/finally: a failed delete rejected into nothing and the
       // note just stayed, with no word as to why.
       haptic.error();
-      Alert.alert('Voice note', 'That didn’t remove just now — the recording is still here. Try again in a moment.');
+      Alert.alert('Voice note', 'That did not remove just now. The recording is still here. Try again in a moment.');
     } finally {
       setBusy(false);
     }
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 12,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Fraunces_500Medium',
     color: palette.content[2],
   },
   iconBtn: { padding: 6 },
@@ -358,11 +358,11 @@ const styles = StyleSheet.create({
     backgroundColor: tint.cream(0.03),
   },
   recDot: { width: 10, height: 10, borderRadius: radius.sm },
-  recordText: { fontSize: 14, fontFamily: 'Nunito_700Bold' },
+  recordText: { fontSize: 14, fontFamily: 'Fraunces_600SemiBold' },
   remaining: {
     marginLeft: 'auto' as const,
     fontSize: 12,
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: 'Fraunces_400Regular',
     color: palette.content[2],
   },
 });

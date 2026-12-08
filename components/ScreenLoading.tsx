@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { ThinkingOrb } from '@/components/ThinkingOrb';
 import { palette } from '@/constants/colors';
 import { duration, space } from '@/constants/tokens';
 import { type as text, maxFontScale } from '@/constants/typography';
@@ -40,12 +39,7 @@ export function ScreenLoading({
         entering={FadeIn.delay(duration.base).duration(duration.base)}
         style={styles.stack}
       >
-        <ThinkingOrb
-          state="breathing"
-          size={64}
-          theme="dark"
-          accessibilityLabel={accessibilityLabel}
-        />
+        <View accessibilityLabel={accessibilityLabel} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: palette.content[2], opacity: 0.4 }} />
         {caption ? (
           <Text style={styles.caption} maxFontSizeMultiplier={maxFontScale}>
             {caption}

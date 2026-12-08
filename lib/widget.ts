@@ -1,6 +1,5 @@
 import { Platform } from 'react-native';
 import { ExtensionStorage } from '@bacons/apple-targets';
-import type { CompanionState } from './companion';
 import { WIDGET_DROP_IMAGE, type WidgetDropPayload, emptyWidgetDrop } from '@/lib/drops';
 
 export const APP_GROUP = 'group.com.lunara.app.widget';
@@ -36,26 +35,13 @@ export type WidgetStatus =
 export interface WidgetData {
   streak: number;
   status: WidgetStatus;
-  /** A live run that tonight hasn't renewed yet — drives the soft amber tint. */
   atRisk: boolean;
-  /** One night is being stepped over to keep this run alive. */
   streakProtected: boolean;
-  /**
-   * The couple's companion, as a mood only — no copy, no counter, just which
-   * of the seven states tints the little mark in the corner of the widget.
-   *
-   * Carried rather than re-derived in Swift because the state machine lives in
-   * `lib/companion.ts` and there is no version of "reimplement it in the
-   * extension" that stays in step with it. `status` alone can't stand in: it
-   * has nothing to say about a couple who simply hasn't opened the app in four
-   * days, which is exactly the couple a home-screen glance is for.
-   */
-  companion: CompanionState;
-  /**
-   * The latest drop from the other person, or an empty payload. A ritual
-   * answer is never written here. The photo bytes, when there are any, are a
-   * file in the app group named `dropImage` — not a remote URL.
-   */
+  /** Tonight, Memories, or a countdown. Answer text is never written here. */
+  state: string;
+  partnerName: string;
+  weekDots: string;
+  countdown: string;
   drop?: WidgetDropPayload;
 }
 
@@ -77,7 +63,10 @@ export function updateWidgetData(data: WidgetData): void {
   storage.set('status', data.status);
   storage.set('atRisk', data.atRisk ? 1 : 0);
   storage.set('streakProtected', data.streakProtected ? 1 : 0);
-  storage.set('companion', data.companion);
+  storage.set('state', data.state);
+  storage.set('partnerName', data.partnerName);
+  storage.set('weekDots', data.weekDots);
+  storage.set('countdown', data.countdown);
   const drop = data.drop ?? emptyWidgetDrop();
   storage.set('dropId', drop.dropId);
   storage.set('dropKind', drop.dropKind);

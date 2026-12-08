@@ -13,7 +13,6 @@ import {
 } from '@/lib/purchases';
 import { updateWidgetData, type WidgetStatus } from '@/lib/widget';
 import { isPartnerJoined } from '@/lib/partner';
-import { getCompanionState, lastCompletedDate } from '@/lib/companion';
 import { isGoogleSignInConfigured } from '@/lib/googleSignIn';
 import {
   computeStreakState,
@@ -26,13 +25,7 @@ import {
 import { KEEPSAKE_QUESTIONS } from '@/constants/keepsakeQuestions';
 import type { VoiceSlot } from '@/lib/voiceNotes';
 import { togetherPoints as computeTogetherPoints } from '@/lib/togetherPoints';
-import { isGrowFollowUpResponse, type GrowFollowUpResponse } from '@/lib/growCheckBack';
-import {
-  withDoneState,
-  sortItems,
-  nextPosition,
-  type ListItem,
-} from '@/lib/list';
+import { weekDotString, weekDots } from '@/lib/stones';
 import {
   NotificationSettings,
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -61,8 +54,6 @@ import {
 } from '@/lib/drops';
 import { readDropBytes, removeDropPhoto, uploadDropPhoto } from '@/lib/dropMedia';
 import { writeSharedWidgetImage } from '@/lib/widgetImage';
-import { freezesRemaining } from '@/lib/streakFreeze';
-import { canSendWeeklyDrop, emberCreditsForSubmit, weeklyDropCount } from '@/lib/economy';
 
 /** What a signed-in account already has on the server. */
 export interface RemoteAccountState {
@@ -324,8 +315,53 @@ export interface DailyEntry {
   partnerVoiceCuteDurationMs?: number | null;
   partnerVoiceGrowDurationMs?: number | null;
   /** Reply to the next-day Grow check-back about this day's Grow note. */
-  growFollowUp?: GrowFollowUpResponse | null;
-  partnerGrowFollowUp?: GrowFollowUpResponse | null;
+  growFollowUp?: string | null;
+  partnerGrowFollowUp?: string | null;
+  promptKey?: string | null;
+  answer?: string;
+  partnerAnswer?: string;
+  answerPhoto?: string | null;
+  partnerAnswerPhoto?: string | null;
+  answerVoice?: string | null;
+  answerVoiceDurationMs?: number | null;
+  opened?: boolean;
+}
+
+interface ListItem {
+  id: string;
+  title: string;
+  note: string;
+  needsBoth: boolean;
+  createdByMe: boolean;
+  checkedByMe: boolean;
+  checkedByPartner: boolean;
+  done: boolean;
+  position: number;
+  createdAt: string;
+}
+
+function isDone(needsBoth: boolean, checkedByMe: boolean, checkedByPartner: boolean, partnerPaired: boolean): boolean {
+  if (needsBoth && partnerPaired) return checkedByMe && checkedByPartner;
+  return checkedByMe || checkedByPartner;
+}
+
+function withDoneState(items: ListItem[], partnerPaired: boolean): ListItem[] {
+  return items.map((item) => ({
+    ...item,
+    done: isDone(item.needsBoth, item.checkedByMe, item.checkedByPartner, partnerPaired),
+  }));
+}
+
+function sortItems(items: ListItem[]): ListItem[] {
+  return [...items].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    return a.position - b.position;
+  });
+}
+
+function nextPosition(items: ListItem[]): number {
+  if (items.length === 0) return 0;
+  return Math.max(...items.map((item) => item.position)) + 1000;
 }
 
 interface EntryRow {
@@ -344,6 +380,11 @@ interface EntryRow {
   voice_cute_duration_ms: number | null;
   voice_grow_duration_ms: number | null;
   grow_followup: string | null;
+  prompt_key?: string | null;
+  answer?: string | null;
+  answer_photo_path?: string | null;
+  answer_voice_path?: string | null;
+  answer_voice_duration_ms?: number | null;
 }
 
 export interface KeepsakeAnswer {
@@ -498,7 +539,7 @@ interface AppContextType {
   revealTodayEntry: () => Promise<void>;
   setMyReaction: (reaction: string) => Promise<void>;
   setVoiceNote: (slot: VoiceSlot, path: string | null, durationMs?: number | null) => Promise<void>;
-  setGrowFollowUp: (date: string, response: GrowFollowUpResponse) => Promise<void>;
+  setGrowFollowUp: (date: string, response: string) => Promise<void>;
   saveKeepsakeAnswer: (questionKey: string, answer: string) => Promise<void>;
   /**
    * The shared list. Already sorted — open items first, completed at the
@@ -905,15 +946,22 @@ function mergeEntryRows(rows: EntryRow[], userId: string, revealedDates: Set<str
       partnerVoiceGratefulDurationMs: partner?.voice_grateful_duration_ms ?? null,
       partnerVoiceCuteDurationMs: partner?.voice_cute_duration_ms ?? null,
       partnerVoiceGrowDurationMs: partner?.voice_grow_duration_ms ?? null,
-      growFollowUp: isGrowFollowUpResponse(mine?.grow_followup) ? mine.grow_followup : null,
-      partnerGrowFollowUp: isGrowFollowUpResponse(partner?.grow_followup) ? partner.grow_followup : null,
+      growFollowUp: mine?.grow_followup ?? null,
+      partnerGrowFollowUp: partner?.grow_followup ?? null,
+      promptKey: mine?.prompt_key ?? null,
+      answer: mine?.answer ?? '',
+      partnerAnswer: partner?.answer ?? '',
+      answerPhoto: mine?.answer_photo_path ?? null,
+      partnerAnswerPhoto: partner?.answer_photo_path ?? null,
+      answerVoice: mine?.answer_voice_path ?? null,
+      answerVoiceDurationMs: mine?.answer_voice_duration_ms ?? null,
     };
   });
 }
 
 /** The column set every entry read asks for — one list, three call sites. */
 const ENTRY_COLUMNS =
-  'couple_id, date, user_id, grateful, cute, grow, submitted, reaction, voice_grateful, voice_cute, voice_grow, voice_grateful_duration_ms, voice_cute_duration_ms, voice_grow_duration_ms, grow_followup';
+  'couple_id, date, user_id, grateful, cute, grow, submitted, reaction, voice_grateful, voice_cute, voice_grow, voice_grateful_duration_ms, voice_cute_duration_ms, voice_grow_duration_ms, grow_followup, prompt_key, answer, answer_photo_path, answer_voice_path, answer_voice_duration_ms';
 
 /**
  * The column set every entry write sends. Kept in one place so a new field
@@ -936,6 +984,11 @@ function entryUpsertPayload(coupleId: string, date: string, userId: string, entr
     voice_grateful_duration_ms: entry.voiceGratefulDurationMs ?? null,
     voice_cute_duration_ms: entry.voiceCuteDurationMs ?? null,
     voice_grow_duration_ms: entry.voiceGrowDurationMs ?? null,
+    prompt_key: entry.promptKey ?? null,
+    answer: entry.answer ?? '',
+    answer_photo_path: entry.answerPhoto ?? null,
+    answer_voice_path: entry.answerVoice ?? null,
+    answer_voice_duration_ms: entry.answerVoiceDurationMs ?? null,
   };
 }
 
@@ -1647,23 +1700,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : 'open';
     const mine = user?.id ?? '';
     const source = widgetSourceDrop(drops, mine);
-    const drop = buildWidgetDropPayload(source, couple?.partnerName || 'Your partner');
+    const drop = buildWidgetDropPayload(source, couple?.partnerName || 'your partner');
+    const sharedDates = entries.filter((entry) => entry.submitted && entry.partnerSubmitted).map((entry) => entry.date);
     const data = {
       streak: streakState.current,
       status,
-      atRisk: streakState.atRisk,
-      streakProtected: streakState.protectedDate !== null,
-      // Same derivation the app uses, so the fox on the home screen and the
-      // fox inside the app are never in two different moods.
-      companion: getCompanionState({
-        mySubmitted: todayEntry?.submitted ?? false,
-        partnerSubmitted: todayEntry?.partnerSubmitted ?? false,
-        bothRevealed: todayEntry?.revealed ?? false,
-        streak: streakState.current,
-        lastCompletedAt: lastCompletedDate(entries),
-        now: ritualDate,
-        partnerJoined: isPartnerJoined(couple),
-      }),
+      atRisk: false,
+      streakProtected: false,
+      state: status,
+      partnerName: couple?.partnerName || 'your partner',
+      weekDots: weekDotString(weekDots(sharedDates, ritualDate)),
+      countdown: '',
       drop,
     };
     const signature = JSON.stringify(data);
@@ -1958,24 +2005,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await persistDemoEntries(entries.some((e) => e.date === today)
         ? entries.map((e) => (e.date === today ? next : e))
         : [...entries, next]);
-      if (couple && user) {
-        const raw = await AsyncStorage.getItem(`lunara_ember_keys:${couple.id}`);
-        const existing: string[] = raw ? JSON.parse(raw) : [];
-        const credits = emberCreditsForSubmit({
-          coupleId: couple.id,
-          date: today,
-          userId: user.id,
-          partnerSubmitted: Boolean(next.partnerSubmitted),
-          existingKeys: existing,
-        });
-        if (credits.length) {
-          const balRaw = await AsyncStorage.getItem(`lunara_embers:${couple.id}`);
-          const balance = (balRaw ? Number(balRaw) : 0) + credits.reduce((sum, credit) => sum + credit.amount, 0);
-          await AsyncStorage.multiSet([
-            [`lunara_embers:${couple.id}`, String(balance)],
-            [`lunara_ember_keys:${couple.id}`, JSON.stringify([...existing, ...credits.map((credit) => credit.key)])],
-          ]);
-        }
+      if (couple && user && !next.partnerSubmitted) {
+        const sealedDate = today;
+        setTimeout(() => {
+          setEntries((current) => {
+            const updated = current.map((entry) => (
+              entry.date === sealedDate
+                ? {
+                    ...entry,
+                    partnerSubmitted: true,
+                    partnerAnswer: 'The same, from over here.',
+                    revealed: true,
+                    partnerReaction: 'love',
+                  }
+                : entry
+            ));
+            void AsyncStorage.setItem(KEYS.DEMO_ENTRIES, JSON.stringify(updated));
+            return updated;
+          });
+        }, 20000);
       }
     } else {
       if (!session) throw new NotSignedInError();
@@ -2068,7 +2116,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    * date, so it updates an existing row rather than upserting a new one — if
    * that day was never submitted there is nothing to check back on.
    */
-  const setGrowFollowUp = useCallback(async (date: string, response: GrowFollowUpResponse) => {
+  const setGrowFollowUp = useCallback(async (date: string, response: string) => {
     if (isDemo) {
       if (!entries.some((e) => e.date === date)) return;
       await persistDemoEntries(
@@ -2273,12 +2321,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    */
   const sendDrop = useCallback(async (input: { kind: DropKind; caption?: string; localUri?: string }) => {
     if (!couple || !user) throw new Error('Pair with your partner first.');
-    const weekly = canSendWeeklyDrop({
-      kind: input.kind,
-      sentThisWeek: weeklyDropCount(drops, user.id, ritualDate),
-      isPremium: couple.isSubscribed,
-    });
-    if (!weekly.ok) throw new Error(weekly.reason);
     if (!canSendDrop(dropsSentOn(drops, user.id, ritualDate))) {
       throw new Error(dropRateLimitCopy());
     }
@@ -2357,9 +2399,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const useStreakFreeze = useCallback(async (date: string) => {
     if (!couple || !user) throw new Error('Pair with your partner first.');
     if (freezeDates.includes(date)) return;
-    if (freezesRemaining(freezeDates, ritualDate) <= 0) {
-      throw new Error('Both rests this month are already used. A quiet night is still just a quiet night.');
-    }
     if (couple.isDemoMode) {
       const next = [...freezeDates, date];
       await AsyncStorage.setItem(demoFreezesKey(couple.id), JSON.stringify(next));

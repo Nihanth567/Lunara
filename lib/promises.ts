@@ -1,11 +1,12 @@
 /**
- * A shared promise. Both people prove it with a photo. Missing it costs
- * nothing: the fox waits, it does not sulk, and nothing already earned is lost.
+ * A shared promise. Photo mode finishes when both have a photo.
+ * Tick mode finishes when both have ticked. A missed window is "Not this time".
  */
 
 export const FREE_ACTIVE_PROMISES = 1;
-export const PROMISE_EMBERS = 20;
-export const PROMISE_GLOW = 8;
+
+export type PromiseMode = 'photo' | 'tick';
+export type PromiseTimeframe = 'week' | 'month' | 'none';
 
 export function canStartPromise(activeCount: number, isPremium: boolean): boolean {
   if (isPremium) return true;
@@ -13,32 +14,60 @@ export function canStartPromise(activeCount: number, isPremium: boolean): boolea
 }
 
 export function promiseLimitCopy(): string {
-  return 'One promise at a time is free. More is part of Lunara+. A quiet day does not take anything away.';
+  return 'You have one promise going. With Lunara Plus you can keep as many as you like.';
 }
 
-export type PromiseProgress = 'open' | 'waiting' | 'kept';
+export type PromiseProgress = 'open' | 'waiting' | 'kept' | 'missed';
 
-/** Kept only when every member has a proof. One proof is a wait, not a failure. */
-export function promiseProgress(proofUserIds: string[], memberIds: string[]): PromiseProgress {
-  const members = [...new Set(memberIds.filter(Boolean))];
-  if (members.length < 2) return 'open';
-  const proved = new Set(proofUserIds);
-  if (members.every((id) => proved.has(id))) return 'kept';
+export function timeframeLabel(timeframe: PromiseTimeframe): string {
+  if (timeframe === 'month') return 'This month';
+  if (timeframe === 'none') return 'No rush';
+  return 'This week';
+}
+
+/** The end of the window, or null when there is no rush. `createdAt` is ISO. */
+export function timeframeEnds(timeframe: PromiseTimeframe, createdAt: string): string | null {
+  if (timeframe === 'none') return null;
+  const start = new Date(createdAt);
+  if (Number.isNaN(start.getTime())) return null;
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
+  end.setUTCDate(end.getUTCDate() + (timeframe === 'month' ? 30 : 7));
+  const mm = String(end.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(end.getUTCDate()).padStart(2, '0');
+  return `${end.getUTCFullYear()}-${mm}-${dd}`;
+}
+
+export function promiseProgress(input: {
+  proofUserIds: string[];
+  memberIds: string[];
+  mode: PromiseMode;
+  timeframe: PromiseTimeframe;
+  createdAt: string;
+  today: string;
+}): PromiseProgress {
+  const members = [...new Set(input.memberIds.filter(Boolean))];
+  const proved = new Set(input.proofUserIds);
+  if (members.length >= 2 && members.every((id) => proved.has(id))) return 'kept';
+  const ends = timeframeEnds(input.timeframe, input.createdAt);
+  if (ends && input.today > ends) return 'missed';
   if (members.some((id) => proved.has(id))) return 'waiting';
   return 'open';
 }
 
-export function promiseCopy(progress: PromiseProgress): string {
-  if (progress === 'kept') return 'You both kept it. The fox is a little warmer.';
-  if (progress === 'waiting') return 'The fox is by the door. No rush — a quiet day changes nothing.';
-  return 'A small thing you both said you would do.';
+export function promiseStatusCopy(progress: PromiseProgress, partner: string, mine: boolean): string {
+  if (progress === 'kept') return 'Kept, together';
+  if (progress === 'missed') return 'Not this time';
+  if (progress === 'waiting') return mine ? 'You did yours' : `${partner} did theirs`;
+  return 'Open';
 }
 
-/** The one nudge. It does not mention failure, streaks, or hunger. */
-export function promiseNudgeCopy(): string {
-  return 'The fox is by the door, whenever you like.';
+export function promiseNudgeCopy(me: string, title: string): string {
+  const short = title.trim().length > 0 && title.trim().length < 40 ? `'${title.trim()}'` : 'a promise';
+  return `${me} did their part of ${short}.`;
 }
 
-export function promiseGrantKey(promiseId: string): string {
-  return `promise:${promiseId}`;
+export function promiseCreatedCopy(me: string, title: string): string {
+  const trimmed = title.trim();
+  if (trimmed.length > 0 && trimmed.length < 40) return `${me} made a promise: ${trimmed}`;
+  return `${me} made a promise: a new promise`;
 }
