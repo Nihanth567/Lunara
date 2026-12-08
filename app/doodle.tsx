@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Canvas, Path, Skia } from '@shopify/react-native-skia';
+import { Canvas, Path, Skia, useCanvasRef } from '@shopify/react-native-skia';
 import { type } from '@/constants/type';
 import { night, partnerColors, space, useTheme } from '@/constants/theme';
 import { PrimaryButton, TextButton } from '@/components/ui/Chrome';
@@ -21,6 +21,7 @@ export default function DoodleScreen() {
   const router = useRouter();
   const launch = useLaunch();
   const { user } = useApp();
+  const canvasRef = useCanvasRef();
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [ink, setInk] = useState(INKS[0]);
   const [live, setLive] = useState<Point[]>([]);
@@ -36,7 +37,8 @@ export default function DoodleScreen() {
 
   const send = async () => {
     if (strokes.length === 0) return;
-    const ok = await launch.addDoodle(user?.name || 'You');
+    const png = canvasRef.current?.makeImageSnapshot()?.encodeToBytes();
+    const ok = await launch.addDoodle(user?.name || 'You', png);
     if (!ok) return;
     updateWidgetDoodle();
     haptic.success();
@@ -59,7 +61,7 @@ export default function DoodleScreen() {
           setLive([]);
         }}
       >
-        <Canvas style={StyleSheet.absoluteFill}>
+        <Canvas ref={canvasRef} style={StyleSheet.absoluteFill}>
           {strokes.map((stroke, index) => (
             <Path key={index} path={pathFor(stroke.points)} color={stroke.color} style="stroke" strokeWidth={3} strokeCap="round" />
           ))}
