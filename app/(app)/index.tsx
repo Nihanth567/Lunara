@@ -9,6 +9,7 @@ import { Paper, PrimaryButton, TextButton } from '@/components/ui/Chrome';
 import { SpringPressable } from '@/components/SpringPressable';
 import { haptic } from '@/lib/haptics';
 import { useTonight } from '@/hooks/useTonight';
+import { useMarket } from '@/hooks/useMarket';
 import { swapFrom } from '@/lib/questions';
 import { REPLY_CHIPS, replyLabel } from '@/lib/replies';
 import { weekDots } from '@/lib/stones';
@@ -30,6 +31,7 @@ export default function TonightScreen() {
   const router = useRouter();
   const app = useApp();
   const tonight = useTonight();
+  const market = useMarket();
   const [colorName, setColorName] = useState('coral');
   const [holding, setHolding] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
@@ -92,7 +94,14 @@ export default function TonightScreen() {
         reveal={tonight.state.id === 'opened' || tonight.state.id === 'ready'}
         hold={holding}
         asleep={tonight.state.id === 'quiet_morning'}
+        placed={market.ownedIds}
+        accent={colors.accent}
       />
+      {market.notice ? (
+        <SpringPressable onPress={() => void market.dismissNotice()} feedback="highlight" style={{ paddingHorizontal: space.s5, paddingTop: space.s2 }}>
+          <Text style={[type.callout, { color: colors.text2 }]}>{market.notice}</Text>
+        </SpringPressable>
+      ) : null}
       <SpringPressable
         onPressIn={() => setHolding(true)}
         onPressOut={() => holding && sendHold()}

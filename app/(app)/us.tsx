@@ -9,11 +9,13 @@ import { SpringPressable } from '@/components/SpringPressable';
 import { useApp } from '@/context/AppContext';
 import { isPro } from '@/lib/entitlements';
 import { canStartPromise } from '@/lib/promises';
+import { useMarket } from '@/hooks/useMarket';
 
 export default function UsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { user, couple, entries } = useApp();
+  const market = useMarket();
   const [since, setSince] = useState<string | null>(null);
   const [next, setNext] = useState<string | null>(null);
   React.useEffect(() => {
@@ -63,7 +65,11 @@ export default function UsScreen() {
           )}
         </View>
       </View>
-      <SpringPressable onPress={() => router.push('/(modals)/paywall')} style={{ marginTop: space.s8 }} feedback="highlight">
+      <SpringPressable onPress={() => router.push('/moon-market')} style={{ marginTop: space.s8 }} feedback="highlight">
+        <Text style={[type.headline, { color: colors.text }]}>Moon Market</Text>
+        <Text style={[type.callout, { color: colors.text2 }]}>{market.balance} stones, shared</Text>
+      </SpringPressable>
+      <SpringPressable onPress={() => router.push('/(modals)/paywall')} style={{ marginTop: space.s4 }} feedback="highlight">
         <Text style={[type.headline, { color: colors.text }]}>
           {isPro(couple) ? `Lunara Plus. Covers you and ${partner}` : 'Lunara Plus. Try it free for a week'}
         </Text>

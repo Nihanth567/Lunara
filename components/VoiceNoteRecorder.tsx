@@ -76,6 +76,9 @@ export function VoiceNoteRecorder({
   const [busy, setBusy] = useState(false);
   const pulse = useSharedValue(0);
   const stoppingRef = useRef(false);
+  const holdingRef = useRef(false);
+  const holdReleaseRef = useRef(false);
+  const liveRef = useRef(false);
   const reduceMotion = useReducedMotion();
 
   const seconds = Math.floor(state.durationMillis / 1000);
@@ -126,7 +129,8 @@ export function VoiceNoteRecorder({
   }, [onRecorded]);
 
   const stop = useCallback(async () => {
-    if (stoppingRef.current) return;
+    if (stoppingRef.current || !liveRef.current) return;
+    liveRef.current = false;
     stoppingRef.current = true;
     haptic.recordStop();
     setBusy(true);
@@ -186,7 +190,12 @@ export function VoiceNoteRecorder({
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
+      liveRef.current = true;
       haptic.recordStart();
+      if (!holdingRef.current && holdReleaseRef.current) {
+        holdReleaseRef.current = false;
+        await stop();
+      }
     } catch {
       haptic.error();
       Alert.alert('Voice note', 'Couldn’t start recording just now. Your written note is safe.');
@@ -294,7 +303,22 @@ export function VoiceNoteRecorder({
 
   return (
     <SpringPressable
-      onPress={recording ? stop : start}
+      onLongPress={() => {
+        if (recording || busy || disabled) return;
+        holdingRef.current = true;
+        holdReleaseRef.current = false;
+        void start();
+      }}
+      onPressOut={() => {
+        if (!holdingRef.current) return;
+        holdingRef.current = false;
+        holdReleaseRef.current = true;
+        void stop();
+      }}
+      onPress={() => {
+        if (holdingRef.current || busy || disabled) return;
+        void (recording ? stop() : start());
+      }}
       disabled={disabled || busy}
       // Busy shows its own "One moment…", and a disabled mic already greys
       // its icon and label below — neither wants the generic dim on top.
@@ -318,10 +342,10 @@ export function VoiceNoteRecorder({
       )}
       <Text style={[styles.recordText, { color: disabled ? palette.ink[4] : recording ? color : palette.content[1] }]}>
         {recording
-          ? `${formatDuration(seconds)} · tap to stop`
+          ? `${formatDuration(seconds)} · release, or tap to stop`
           : busy
             ? 'One moment…'
-            : 'Or say it out loud'}
+            : 'Hold to talk, or tap'}
       </Text>
       {recording && (
         <Text style={styles.remaining}>{formatDuration(maxSeconds - seconds)} left</Text>

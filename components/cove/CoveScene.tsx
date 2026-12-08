@@ -16,7 +16,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { coveSky } from '@/constants/theme';
+import { coveSky, night } from '@/constants/theme';
 import { moonPhaseFraction } from '@/lib/moonPhase';
 
 export interface CoveProps {
@@ -33,6 +33,8 @@ export interface CoveProps {
   reveal?: boolean;
   hold?: boolean;
   reduceMotion?: boolean;
+  placed?: string[];
+  accent?: string;
   width?: number;
   height?: number;
 }
@@ -57,6 +59,8 @@ export function CoveScene({
   reveal = false,
   hold = false,
   reduceMotion,
+  placed = [],
+  accent = night.accent,
   width = 390,
   height = 300,
 }: CoveProps) {
@@ -94,10 +98,65 @@ export function CoveScene({
         <Group opacity={dim}>
           {partner > 0 ? <Light x={partnerX} y={waterY - 8} color={partnerColor} /> : null}
           <Light x={meX} y={waterY + 6} color={meColor} />
+          <PlacedMarks ids={placed} accent={accent} waterY={waterY} meX={meX} partnerX={partnerX} />
         </Group>
       </Canvas>
       {still ? <View /> : null}
     </Animated.View>
+  );
+}
+
+function PlacedMarks({
+  ids,
+  accent,
+  waterY,
+  meX,
+  partnerX,
+}: {
+  ids: string[];
+  accent: string;
+  waterY: number;
+  meX: number;
+  partnerX: number;
+}) {
+  return (
+    <Group>
+      {ids.map((id, index) => {
+        const x = 36 + (index % 6) * 28;
+        const y = waterY + 18 + Math.floor(index / 6) * 16;
+        if (id.includes('lantern') || id === 'snow-light') {
+          return <Circle key={id} cx={x} cy={y} r={5} color={accent} />;
+        }
+        if (id === 'scarf' || id === 'winter-scarf' || id === 'moon-ribbon' || id === 'kelp') {
+          return <Rect key={id} x={x} y={y} width={16} height={3} color={accent} />;
+        }
+        if (id === 'flower-crown') {
+          return <Circle key={id} cx={meX} cy={waterY - 16} r={4} color={accent} />;
+        }
+        if (id === 'shell' || id === 'pebbles') {
+          return <Circle key={id} cx={x} cy={waterY + 28} r={3} color={accent} />;
+        }
+        if (id === 'dock') {
+          return <Rect key={id} x={48} y={waterY + 8} width={54} height={4} color={accent} />;
+        }
+        if (id === 'fireflies') {
+          return (
+            <Group key={id}>
+              <Circle cx={partnerX - 20} cy={waterY - 28} r={2} color={accent} />
+              <Circle cx={partnerX - 8} cy={waterY - 36} r={2} color={accent} />
+              <Circle cx={partnerX + 6} cy={waterY - 24} r={2} color={accent} />
+            </Group>
+          );
+        }
+        if (id === 'window') {
+          return <Rect key={id} x={300} y={waterY - 40} width={10} height={8} color={accent} />;
+        }
+        if (id === 'shooting-star' || id === 'first-constellation' || id === 'winter-sky' || id === 'aurora') {
+          return <Circle key={id} cx={160 + index * 8} cy={48} r={id === 'aurora' || id === 'winter-sky' ? 18 : 3} color={accent} opacity={0.7} />;
+        }
+        return <Circle key={id} cx={x} cy={y} r={3} color={accent} />;
+      })}
+    </Group>
   );
 }
 

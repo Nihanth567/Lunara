@@ -600,6 +600,14 @@ export type Database = {
         Args: { p_date: string; p_key: string }
         Returns: string
       }
+      market_state: {
+        Args: Record<string, never>
+        Returns: Json
+      }
+      purchase_market_item: {
+        Args: { p_item_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

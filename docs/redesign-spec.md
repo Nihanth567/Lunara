@@ -306,6 +306,16 @@ Phase 1 ships only the rows marked P1, and the paywall copy lists only what exis
 | Longer voice notes, 60 s (P1) | 15 s voice notes |
 | | All memories, export, photos, doodles, holds, countdown |
 
+### 7.5 Moon Market
+
+A simple shop, brought back for launch. It does not bring back Embers, Glow, decor slots, or fox stages.
+
+The purse is one shared balance of memory stones. A couple earns 1 stone on a night both partners answer, and 2 on a full moon. No solo earning, no login reward, no streak bonus. Grants are server-side and idempotent, one row per couple per night (`stone_grants`). Spending is `purchase_market_item`, which checks the balance and is idempotent per couple and item. Items never expire and are never taken away. There is no real-money purchase of stones or items. Plus may open one extra seasonal set, the winter set, which returns every winter and says so. It does not change the nightly question.
+
+The catalog is about 14 items in three groups: For the otters, For the cove, and Sky, priced from 3 to 20 stones. The Market lives on Us, not as a fourth tab. Buying plays a short drift into the cove. The other partner sees "{name} placed {item} in the cove" the next time they open Tonight. Placed items render as minimal Skia glyphs until real art arrives. Each item keeps an `assetKey` for that later file.
+
+Demo mode starts with 12 stones on top of any stones the seeded nights earned, so review can buy something.
+
 ---
 
 ## 8. Information architecture

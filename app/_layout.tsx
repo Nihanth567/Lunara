@@ -84,6 +84,7 @@ function RootLayoutNav() {
       <Stack.Screen name="(onboarding)" />
       <Stack.Screen name="(app)" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="moon-market" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="answer" options={{ presentation: 'modal' }} />
       <Stack.Screen name="send" options={{ presentation: 'modal' }} />
       <Stack.Screen name="night/[date]" />
