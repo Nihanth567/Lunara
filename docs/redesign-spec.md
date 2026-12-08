@@ -316,6 +316,18 @@ The catalog is about 14 items in three groups: For the otters, For the cove, and
 
 Demo mode starts with 12 stones on top of any stones the seeded nights earned, so review can buy something.
 
+### 7.6 Launch features
+
+**Answer before they join.** An unpaired person can seal tonight's question. It is stored on them, and attached to the couple when a partner arrives. It stays valid for 48 hours after the 05:00 boundary of that night. Tonight shows the sealed line and a calm invite, with the share link and the code.
+
+**Question night.** A night starts at 05:00 local, not midnight. For a couple, the shared night follows the earlier 05:00, which is the partner further east. `lib/questionNight.ts` is the definition.
+
+**Doodles.** Free. A small ink canvas on Tonight, saved as a PNG for the couple only, shown on the partner's widget, and kept in Memories. The server limits how often a doodle can be sent. The app does not show that limit.
+
+**Their question, once a week.** Sunday by default, changeable in settings. The partners alternate writing it. Starters are offered earlier that day. If it is still blank by 18:00 local, the bank question is used and nothing is said about the blank. The card says "Asked by {name}" when they wrote it. A short keyword check blocks a few unsafe phrases. No model is called.
+
+**Mood.** One tap sets the sky: clear, soft clouds, rain, storm, or starry. It tints Tonight and the partner widget. An optional line can sit with it. It resets at the next question night. Pushes about a mood are off unless turned on.
+
 ---
 
 ## 8. Information architecture

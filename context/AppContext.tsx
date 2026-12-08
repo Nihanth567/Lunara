@@ -26,6 +26,7 @@ import { KEEPSAKE_QUESTIONS } from '@/constants/keepsakeQuestions';
 import type { VoiceSlot } from '@/lib/voiceNotes';
 import { togetherPoints as computeTogetherPoints } from '@/lib/togetherPoints';
 import { weekDotString, weekDots } from '@/lib/stones';
+import { questionDateForOffset } from '@/lib/questionNight';
 import { demoHistoryOffsets, scheduleDemoPartner, DEMO_PARTNER_LINE, DEMO_PARTNER_REPLY, DEMO_REPLY_DELAY_MS } from '@/lib/demoLoop';
 import {
   NotificationSettings,
@@ -623,7 +624,9 @@ const KEYS = {
  * to be theirs.
  */
 function getToday(): string {
-  return todayKey();
+  // 05:00 local. A paired couple uses the earlier of the two offsets when both are known.
+  const offset = -new Date().getTimezoneOffset();
+  return questionDateForOffset(Date.now(), offset);
 }
 
 function generateId(): string {

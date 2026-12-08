@@ -16,6 +16,7 @@ import { askWithReason } from '@/lib/permissions';
 import { uploadAnswerPhoto } from '@/lib/dropMedia';
 import { uploadVoiceNote } from '@/lib/voiceNotes';
 import { isPro } from '@/lib/entitlements';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function AnswerSheet() {
   const { colors } = useTheme();
@@ -136,6 +137,14 @@ export default function AnswerSheet() {
         }
       }
       haptic.settle();
+      await AsyncStorage.setItem('lunara_solo_answer_v1', JSON.stringify({
+        userId: user?.id ?? 'me',
+        nightDate: ritualDate,
+        promptKey: tonight.prompt.key,
+        answer: text.trim().slice(0, ANSWER_MAX),
+        createdAt: Date.now(),
+        offsetMinutes: -new Date().getTimezoneOffset(),
+      }));
       router.back();
     } catch (error) {
       haptic.error();

@@ -120,6 +120,15 @@ export const kindColor: Record<QuestionKind, { fill: string; text: string; label
   check_in: { fill: '#A7B1C6', text: '#5E6377', label: 'Check-in' },
 };
 
+/** Sky tints for a mood. The lights stay the same. */
+export const moodSky: Record<string, readonly [string, string]> = {
+  clear: ['#CFE3EE', '#F6E7D4'],
+  clouds: ['#C9D4E4', '#E4E0D8'],
+  rain: ['#6E86A6', '#A7B1C6'],
+  storm: ['#2C3A55', '#1E2A40'],
+  starry: ['#0E1726', '#243456'],
+};
+
 /** Sky stops for the cove, independent of the UI theme. */
 export const coveSky = {
   dawn: ['#F6D9C4', '#C8D7E6'],

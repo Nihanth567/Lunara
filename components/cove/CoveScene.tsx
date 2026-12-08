@@ -16,7 +16,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { coveSky, night } from '@/constants/theme';
+import { coveSky, moodSky, night } from '@/constants/theme';
 import { moonPhaseFraction } from '@/lib/moonPhase';
 
 export interface CoveProps {
@@ -35,6 +35,7 @@ export interface CoveProps {
   reduceMotion?: boolean;
   placed?: string[];
   accent?: string;
+  mood?: string | null;
   width?: number;
   height?: number;
 }
@@ -61,6 +62,7 @@ export function CoveScene({
   reduceMotion,
   placed = [],
   accent = night.accent,
+  mood = null,
   width = 390,
   height = 300,
 }: CoveProps) {
@@ -78,7 +80,7 @@ export function CoveScene({
     transform: [{ translateY: still ? 0 : bob.value * 2 }],
   }));
 
-  const sky = SKY[timeOfDay] ?? coveSky.night;
+  const sky = (mood && moodSky[mood]) || SKY[timeOfDay] || coveSky.night;
   const phase = moonPhaseFraction(new Date());
   const moonShade = (phase - 0.5) * 36;
   const waterY = height * 0.62;

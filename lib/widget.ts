@@ -43,6 +43,9 @@ export interface WidgetData {
   weekDots: string;
   countdown: string;
   drop?: WidgetDropPayload;
+  /** Sky behind the partner light. Empty means the usual night. */
+  mood?: string;
+  doodleImage?: string;
 }
 
 /**
@@ -74,9 +77,25 @@ export function updateWidgetData(data: WidgetData): void {
   storage.set('dropFrom', drop.dropFrom);
   storage.set('dropAt', drop.dropAt);
   storage.set('dropImage', drop.dropImage);
+  if (data.mood !== undefined) storage.set('mood', data.mood);
+  if (data.doodleImage) storage.set('doodleImage', data.doodleImage);
   // Kept for widgets built against the previous key set, so an app update that
   // lands before the extension update doesn't blank the home screen.
   storage.set('ritualComplete', data.status === 'complete' ? 1 : 0);
   storage.set('isPaired', data.status === 'unpaired' ? 0 : 1);
+  ExtensionStorage.reloadWidget();
+}
+
+export const WIDGET_DOODLE_FILENAME = 'latest-doodle.png';
+
+export function updateWidgetDoodle(): void {
+  if (!storage) return;
+  storage.set('doodleImage', WIDGET_DOODLE_FILENAME);
+  ExtensionStorage.reloadWidget();
+}
+
+export function updateWidgetMood(mood: string): void {
+  if (!storage) return;
+  storage.set('mood', mood);
   ExtensionStorage.reloadWidget();
 }

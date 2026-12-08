@@ -3,6 +3,17 @@ import SwiftUI
 
 private let appGroup = "group.com.lunara.app.widget"
 private let lagoon = Color(red: 0.055, green: 0.090, blue: 0.149)
+
+private func moodColor(_ mood: String) -> Color {
+    switch mood {
+    case "clear": return Color(red: 0.811, green: 0.890, blue: 0.933)
+    case "clouds": return Color(red: 0.788, green: 0.831, blue: 0.894)
+    case "rain": return Color(red: 0.431, green: 0.525, blue: 0.651)
+    case "storm": return Color(red: 0.173, green: 0.227, blue: 0.333)
+    case "starry": return Color(red: 0.055, green: 0.090, blue: 0.149)
+    default: return lagoon
+    }
+}
 private let moonlight = Color(red: 0.961, green: 0.922, blue: 0.843)
 private let mist = Color(red: 0.655, green: 0.694, blue: 0.776)
 private let moon = Color(red: 0.949, green: 0.776, blue: 0.427)
@@ -25,6 +36,8 @@ struct TonightEntry: TimelineEntry {
     var dropCaption: String = ""
     var dropFrom: String = ""
     var dropImage: UIImage? = nil
+    var mood: String = ""
+    var doodleImage: UIImage? = nil
 }
 
 struct TonightProvider: TimelineProvider {
@@ -41,9 +54,12 @@ struct TonightProvider: TimelineProvider {
         let defaults = UserDefaults(suiteName: appGroup)
         let status = LunaraStatus.from(defaults?.string(forKey: "state") ?? defaults?.string(forKey: "status"))
         var image: UIImage? = nil
+        var doodle: UIImage? = nil
         if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
             let url = container.appendingPathComponent("latest-drop.jpg")
             if let data = try? Data(contentsOf: url) { image = UIImage(data: data) }
+            let doodleUrl = container.appendingPathComponent("latest-doodle.png")
+            if let data = try? Data(contentsOf: doodleUrl) { doodle = UIImage(data: data) }
         }
         return TonightEntry(
             date: .now,
@@ -54,7 +70,9 @@ struct TonightProvider: TimelineProvider {
             dropKind: defaults?.string(forKey: "dropKind") ?? "none",
             dropCaption: defaults?.string(forKey: "dropCaption") ?? "",
             dropFrom: defaults?.string(forKey: "dropFrom") ?? "",
-            dropImage: image
+            dropImage: image,
+            mood: defaults?.string(forKey: "mood") ?? "",
+            doodleImage: doodle
         )
     }
 }
@@ -93,7 +111,12 @@ struct TonightWidgetView: View {
 
     @ViewBuilder
     private var home: some View {
-        if entry.dropKind == "photo", let image = entry.dropImage {
+        if let doodle = entry.doodleImage {
+            Image(uiImage: doodle)
+                .resizable()
+                .scaledToFill()
+                .widgetURL(URL(string: "lunara://tonight"))
+        } else if entry.dropKind == "photo", let image = entry.dropImage {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
@@ -140,7 +163,7 @@ struct LunaraStreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TonightProvider()) { entry in
             TonightWidgetView(entry: entry)
-                .containerBackground(lagoon, for: .widget)
+                .containerBackground(moodColor(entry.mood), for: .widget)
         }
         .configurationDisplayName("Tonight")
         .description("Where tonight stands, and a photo your partner sent.")

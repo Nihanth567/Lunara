@@ -608,6 +608,10 @@ export type Database = {
         Args: { p_item_id: string }
         Returns: Json
       }
+      send_doodle: {
+        Args: { p_path: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

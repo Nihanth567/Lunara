@@ -7,11 +7,13 @@ import { SpringPressable } from '@/components/SpringPressable';
 import { useApp } from '@/context/AppContext';
 import { findPrompt } from '@/lib/questions';
 import { stonesFor } from '@/lib/stones';
+import { useLaunch } from '@/hooks/useLaunch';
 
 export default function MemoriesScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { entries, couple } = useApp();
+  const launch = useLaunch();
   const stones = stonesFor(
     couple?.id ?? 'solo',
     entries.map((entry) => ({
@@ -31,6 +33,16 @@ export default function MemoriesScreen() {
       <Text style={[type.display, { color: colors.text }]} maxFontSizeMultiplier={maxFontScaleDisplay}>
         {stones.length} nights together
       </Text>
+      {launch.doodles.length > 0 ? (
+        <View style={{ marginTop: space.s6 }}>
+          <Text style={[type.headline, { color: colors.text }]}>Doodles</Text>
+          {launch.doodles.map((doodle) => (
+            <Text key={doodle.id} style={[type.callout, { color: colors.text2, marginTop: space.s2 }]}>
+              {doodle.fromName} sent a doodle.
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {stones.length === 0 ? (
         <Text style={[type.body, { color: colors.text2, marginTop: space.s4 }]} maxFontSizeMultiplier={maxFontScale}>
           {couple?.partnerJoined

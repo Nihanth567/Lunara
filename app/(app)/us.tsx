@@ -75,6 +75,7 @@ export default function UsScreen() {
         </Text>
       </SpringPressable>
       <View style={{ marginTop: space.s8, gap: space.s2 }}>
+        <TextButton label="Question night" onPress={() => router.push('/settings/question')} />
         <TextButton label="Notifications" onPress={() => router.push('/settings/notifications')} />
         <TextButton label="Reminder time" onPress={() => router.push('/settings/reminder')} />
         <TextButton label="Appearance" onPress={() => router.push('/settings/appearance')} />

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { maxFontScale, maxFontScaleDisplay, type } from '@/constants/type';
 import { kindColor, partnerColor, space, useTheme } from '@/constants/theme';
@@ -10,6 +10,11 @@ import { SpringPressable } from '@/components/SpringPressable';
 import { haptic } from '@/lib/haptics';
 import { useTonight } from '@/hooks/useTonight';
 import { useMarket } from '@/hooks/useMarket';
+import { useLaunch } from '@/hooks/useLaunch';
+import { inviteShareMessage } from '@/lib/inviteLinks';
+import { MOOD_LABELS, MOODS } from '@/lib/moodWeather';
+import { QUESTION_STARTERS, questionTextOk, questionWriter, tonightQuestionChoice } from '@/lib/partnerQuestion';
+import { updateWidgetMood } from '@/lib/widget';
 import { swapFrom } from '@/lib/questions';
 import { REPLY_CHIPS, replyLabel } from '@/lib/replies';
 import { weekDots } from '@/lib/stones';
@@ -32,6 +37,7 @@ export default function TonightScreen() {
   const app = useApp();
   const tonight = useTonight();
   const market = useMarket();
+  const launch = useLaunch();
   const [colorName, setColorName] = useState('coral');
   const [holding, setHolding] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
@@ -50,6 +56,16 @@ export default function TonightScreen() {
     app.ritualDate,
   );
   const nightLabel = `${DAYS[new Date(`${app.ritualDate}T12:00:00`).getDay()]} night`;
+  const writerId = questionWriter(app.ritualDate, [app.user?.id ?? 'me', app.couple?.partnerId ?? 'partner']);
+  const writerPrompt = !launch.custom && tonightQuestionChoice({
+    nightDate: app.ritualDate,
+    weekday: launch.questionWeekday,
+    hour: new Date().getHours(),
+    writerId,
+    meId: app.user?.id ?? 'me',
+    custom: null,
+    bank: tonight.prompt.text,
+  }).promptToWrite;
   const meState = tonight.state.id === 'opened' ? 2 : tonight.state.id === 'sealed' || tonight.state.id === 'ready' ? 1 : 0;
   const partnerState = !tonight.paired ? 0 : tonight.state.id === 'opened' ? 3 : tonight.state.id === 'partner_first' || tonight.state.id === 'ready' ? 2 : 1;
 
@@ -96,6 +112,7 @@ export default function TonightScreen() {
         asleep={tonight.state.id === 'quiet_morning'}
         placed={market.ownedIds}
         accent={colors.accent}
+        mood={launch.mood?.mood ?? null}
       />
       {market.notice ? (
         <SpringPressable onPress={() => void market.dismissNotice()} feedback="highlight" style={{ paddingHorizontal: space.s5, paddingTop: space.s2 }}>
@@ -123,8 +140,11 @@ export default function TonightScreen() {
       <Paper>
         <Text style={[type.eyebrow, { color: kind.text }]} maxFontSizeMultiplier={maxFontScale}>{kind.label}</Text>
         <Text style={[type.question, { color: colors.text, marginTop: space.s2 }]} maxFontSizeMultiplier={maxFontScaleDisplay}>
-          {tonight.prompt.text}
+          {launch.custom?.text || tonight.prompt.text}
         </Text>
+        {launch.custom ? (
+          <Text style={[type.footnote, { color: colors.link, marginTop: space.s2 }]}>Asked by {launch.custom.authorName}</Text>
+        ) : null}
         <Text style={[type.callout, { color: colors.text2, marginTop: space.s3 }]} maxFontSizeMultiplier={maxFontScale}>
           {tonight.state.status(tonight.partnerName)}
         </Text>
@@ -159,6 +179,39 @@ export default function TonightScreen() {
           </View>
         ) : null}
         <View style={{ marginTop: space.s4, gap: space.s2 }}>
+          <Text style={[type.footnote, { color: colors.text2 }]}>Your sky today</Text>
+          <View style={styles.chips}>
+            {MOODS.map((mood) => (
+              <SpringPressable
+                key={mood}
+                haptic="selection"
+                accessibilityLabel={MOOD_LABELS[mood]}
+                onPress={() => {
+                  void launch.saveMood(mood, launch.mood?.note ?? '');
+                  updateWidgetMood(mood);
+                }}
+                style={[styles.chip, { backgroundColor: launch.mood?.mood === mood ? colors.accent : colors.surface2 }]}
+              >
+                <Text style={[type.callout, { color: colors.text }]}>{MOOD_LABELS[mood]}</Text>
+              </SpringPressable>
+            ))}
+          </View>
+          <TextButton label="Send a doodle" onPress={() => router.push('/doodle')} />
+          {writerPrompt ? (
+            <View style={{ gap: space.s2 }}>
+              <Text style={[type.callout, { color: colors.text2 }]}>Want to ask tonight's question? A few starters, if you like.</Text>
+              {QUESTION_STARTERS.map((starter) => (
+                <TextButton
+                  key={starter}
+                  label={starter}
+                  onPress={() => {
+                    if (!questionTextOk(starter)) return;
+                    void launch.saveCustom(starter, app.user?.name || 'You');
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
           {tonight.state.primary && tonight.state.id !== 'unpaired' ? (
             <PrimaryButton
               label={tonight.state.primary}
@@ -173,7 +226,21 @@ export default function TonightScreen() {
             />
           ) : null}
           {tonight.state.id === 'unpaired' ? (
-            <PrimaryButton label="Send invite again" onPress={() => router.push('/(onboarding)/invite')} />
+            <PrimaryButton
+              label={tonight.mine || launch.solo ? 'Send invite' : 'Answer'}
+              onPress={() => {
+                if (tonight.mine || launch.solo) {
+                  const code = app.couple?.inviteCode;
+                  if (code) void Share.share({ message: inviteShareMessage(code) });
+                  else router.push('/(onboarding)/invite');
+                  return;
+                }
+                router.push('/answer');
+              }}
+            />
+          ) : null}
+          {tonight.state.id === 'unpaired' && (tonight.mine || launch.solo) ? (
+            <Text style={[type.callout, { color: colors.text2 }]}>Yours is sealed. It opens when they answer theirs.</Text>
           ) : null}
           {tonight.state.secondary && !tonight.swapped && tonight.state.secondary === 'Swap question' ? (
             <TextButton label="Swap question" onPress={confirmSwap} />
