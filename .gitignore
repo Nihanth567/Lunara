@@ -32,7 +32,6 @@ yarn-error.*
 *.pem
 
 # local env files
-.env
 .env*.local
 
 # Play Console / service credentials. Never commit these.

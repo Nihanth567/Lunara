@@ -28,6 +28,7 @@ import { RitualCard, CardType } from '@/components/RitualCard';
 import { StreakSpotlight } from '@/components/StreakSpotlight';
 import { StreakFreezeCard } from '@/components/StreakFreezeCard';
 import { LanternLoft } from '@/components/LanternLoft';
+import { postcardReady } from '@/lib/loft';
 import { HoldToHug } from '@/components/HoldToHug';
 import { TogetherPointsChip } from '@/components/TogetherPointsChip';
 import { CoupleCompanion } from '@/components/CoupleCompanion';
@@ -921,6 +922,17 @@ export default function TonightScreen() {
           onLanterns={() => scrollRef.current?.scrollTo({ y: 420, animated: true })}
           onMail={() => router.push('/drops' as never)}
           onFox={() => router.push('/market' as never)}
+          coupleId={couple?.id}
+          onPromises={() => router.push('/promises' as never)}
+          postcardWaiting={postcardReady({
+            finishedOn: [...entries].filter((entry) => entry.submitted && entry.partnerSubmitted).map((entry) => entry.date).sort().at(-1) ?? null,
+            today: ritualDate,
+            openedOn: null,
+          })}
+          onPostcard={() => {
+            const finished = [...entries].filter((entry) => entry.submitted && entry.partnerSubmitted).map((entry) => entry.date).sort().at(-1);
+            if (finished) router.push({ pathname: '/postcard', params: { date: finished } } as never);
+          }}
         />
 
         {!isSubmitted ? (
