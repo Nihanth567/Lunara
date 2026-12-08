@@ -18,7 +18,7 @@
     "submit:ios": "eas submit --platform ios",
     "test:streak": "node --test lib/streak.test.ts",
     "test:companion": "node --test lib/companion.test.ts",
-    "test": "node --test lib/streak.test.ts lib/streakFreeze.test.ts lib/companion.test.ts lib/accessGate.test.ts lib/togetherPoints.test.ts lib/dailyPrompts.test.ts lib/weeklyRecap.test.ts lib/nudge.test.ts lib/pricing.test.ts lib/onboardingQuiz.test.ts lib/paywall.test.ts lib/drops.test.ts lib/knowMe.test.ts lib/anniversary.test.ts lib/loft.test.ts",
+    "test": "node --test lib/streak.test.ts lib/streakFreeze.test.ts lib/companion.test.ts lib/accessGate.test.ts lib/togetherPoints.test.ts lib/dailyPrompts.test.ts lib/weeklyRecap.test.ts lib/nudge.test.ts lib/pricing.test.ts lib/onboardingQuiz.test.ts lib/paywall.test.ts lib/drops.test.ts lib/knowMe.test.ts lib/anniversary.test.ts lib/loft.test.ts lib/promises.test.ts",
     "test:gate": "node --test lib/accessGate.test.ts",
     "test:points": "node --test lib/togetherPoints.test.ts",
     "test:prompts": "node --test lib/dailyPrompts.test.ts",

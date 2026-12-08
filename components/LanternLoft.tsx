@@ -18,6 +18,10 @@ interface Props {
   onLanterns: () => void;
   onMail: () => void;
   onFox: () => void;
+  onPostcard?: () => void;
+  onPromises?: () => void;
+  postcardWaiting?: boolean;
+  coupleId?: string;
 }
 
 /**
@@ -33,8 +37,13 @@ export function LanternLoft({
   onLanterns,
   onMail,
   onFox,
+  onPostcard,
+  onPromises,
+  postcardWaiting,
+  coupleId,
 }: Props) {
   const [named, setNamed] = useState(foxName);
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
   useEffect(() => {
     AsyncStorage.getItem('lunara_fox_name_v1')
       .then((value) => {
@@ -42,6 +51,12 @@ export function LanternLoft({
       })
       .catch(() => {});
   }, []);
+  useEffect(() => {
+    if (!coupleId) return;
+    AsyncStorage.getItem(`lunara_postcard_opened:${coupleId}`)
+      .then((value) => setOpenedOn(value))
+      .catch(() => {});
+  }, [coupleId]);
   const stage = foxStage(sharedNights);
   const pose = walking ? 'walk' : stage.id === 'egg' ? 'idle' : 'idle';
   const fox = ART.fox(stage.id, walking ? 'walk' : 'nap') ?? ART.fox('kit', 'idle');
@@ -86,6 +101,16 @@ export function LanternLoft({
         })}
       </View>
       <Text style={styles.glow}>Glow {glowMeter(sharedNights)}</Text>
+      {postcardWaiting && onPostcard && openedOn == null ? (
+        <Text style={styles.mail} onPress={onPostcard} accessibilityRole="button">
+          <Text style={styles.mailText}>A postcard is waiting from last night.</Text>
+        </Text>
+      ) : null}
+      {onPromises ? (
+        <Text style={styles.mail} onPress={onPromises} accessibilityRole="button">
+          <Text style={styles.mailText}>Promises</Text>
+        </Text>
+      ) : null}
       <Text style={styles.mail} onPress={onMail} accessibilityRole="button">
         {moth ? <PixelSprite grid={moth} scale={3} /> : null}
         <Text style={styles.mailText}>{partnerNote ? partnerNote : 'No new note.'}</Text>

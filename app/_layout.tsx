@@ -50,6 +50,10 @@ function RootLayoutNav() {
         router.push('/drops' as never);
         return;
       }
+      if (data.screen === 'promises') {
+        router.push('/promises' as never);
+        return;
+      }
       if (data.screen !== 'tonight' && data.screen !== 'reveal') return;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       router.push('/(app)/' as any);
@@ -102,6 +106,8 @@ function RootLayoutNav() {
       <Stack.Screen name="drop" options={{ animation: 'fade', presentation: 'fullScreenModal' }} />
       <Stack.Screen name="know-me" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="market" options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="postcard" options={{ animation: 'fade', presentation: 'modal' }} />
+      <Stack.Screen name="promises" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="join/[code]" />
     </Stack>
   );

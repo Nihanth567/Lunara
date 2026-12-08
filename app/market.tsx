@@ -25,8 +25,11 @@ import { PIXEL_HEX } from '@/lib/pixelPalette';
 import { space } from '@/constants/tokens';
 import { type as text } from '@/constants/typography';
 
-const BALANCE_KEY = 'lunara_embers_v1';
-const OWNED_KEY = 'lunara_decor_v1';
+import { supabase } from '@/lib/supabase';
+
+function loftKey(coupleId: string, field: string) {
+  return `lunara_${field}:${coupleId}`;
+}
 
 /**
  * The Moon Market. Everything is bought with Embers the couple earned.
@@ -41,17 +44,33 @@ export default function MarketScreen() {
   const stall = moonMarket(todayKey());
   const premium = couple?.isSubscribed ?? false;
 
+  const refresh = React.useCallback(async () => {
+    if (!couple) return;
+    if (couple.isDemoMode) {
+      const [bal, items] = await Promise.all([
+        AsyncStorage.getItem(loftKey(couple.id, 'embers')),
+        AsyncStorage.getItem(loftKey(couple.id, 'decor')),
+      ]);
+      setBalance(bal ? Number(bal) || 0 : 0);
+      setOwned(items ? JSON.parse(items) : {});
+      return;
+    }
+    const { data } = await supabase
+      .from('loft_state')
+      .select('embers, decor')
+      .eq('couple_id', couple.id)
+      .maybeSingle();
+    setBalance(data?.embers ?? 0);
+    setOwned((data?.decor as Record<string, string> | null) ?? {});
+  }, [couple]);
+
   React.useEffect(() => {
-    Promise.all([AsyncStorage.getItem(BALANCE_KEY), AsyncStorage.getItem(OWNED_KEY)]).then(
-      ([bal, items]) => {
-        setBalance(bal ? Number(bal) || 0 : 40);
-        setOwned(items ? JSON.parse(items) : {});
-      },
-    );
-  }, []);
+    void refresh();
+  }, [refresh]);
 
   const buy = async (item: MarketItem) => {
-    if (!canBuy({ balance, price: item.price, alreadyOwned: Object.values(owned).includes(item.id) })) {
+    const already = Object.values(owned).includes(item.id);
+    if (!canBuy({ balance, price: item.price, alreadyOwned: already })) {
       haptic.error();
       Alert.alert('Not yet', 'Embers come from nights together. They are not for sale.');
       return;
@@ -61,15 +80,29 @@ export default function MarketScreen() {
       Alert.alert('No open slot', premium ? 'Every matching slot is full.' : 'More slots are part of Lunara+. The items stay earnable.');
       return;
     }
-    const nextBalance = applyPurchase(balance, item.price);
-    const nextOwned = { ...owned, [slot]: item.id };
-    setBalance(nextBalance);
-    setOwned(nextOwned);
-    await AsyncStorage.multiSet([
-      [BALANCE_KEY, String(nextBalance)],
-      [OWNED_KEY, JSON.stringify(nextOwned)],
-    ]);
-    haptic.market();
+    try {
+      if (!couple || couple.isDemoMode) {
+        const nextBalance = applyPurchase(balance, item.price);
+        const nextOwned = { ...owned, [slot]: item.id };
+        if (couple) {
+          await AsyncStorage.multiSet([
+            [loftKey(couple.id, 'embers'), String(nextBalance)],
+            [loftKey(couple.id, 'decor'), JSON.stringify(nextOwned)],
+          ]);
+        }
+        setBalance(nextBalance);
+        setOwned(nextOwned);
+      } else {
+        const { data, error } = await supabase.rpc('purchase_decor', { p_item_id: item.id, p_slot: slot });
+        if (error) throw new Error(error.message);
+        setBalance(typeof data === 'number' ? data : balance);
+        await refresh();
+      }
+      haptic.market();
+    } catch (error) {
+      haptic.error();
+      Alert.alert('That didn’t place', error instanceof Error ? error.message : 'Try again in a moment.');
+    }
   };
 
   return (

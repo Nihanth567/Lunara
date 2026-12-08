@@ -98,9 +98,43 @@ export function applyPurchase(balance: number, price: number): number {
 }
 
 /** Glow fills from shared nights. It is not spent, and it does not fall. */
-export function glowMeter(sharedNights: number): number {
+export function glowMeter(sharedNights: number, bonus = 0): number {
   const nights = Math.max(0, Math.floor(sharedNights));
-  return Math.min(100, nights * 4);
+  const extra = Math.max(0, Math.floor(bonus));
+  return Math.min(100, nights * 4 + extra);
+}
+
+export function ritualGrantKey(coupleId: string, date: string, userId: string): string {
+  return `ritual:${coupleId}:${date}:${userId}`;
+}
+
+export function bothGrantKey(coupleId: string, date: string): string {
+  return `both:${coupleId}:${date}`;
+}
+
+/**
+ * What a submit should add. Calling it twice with the keys already recorded
+ * returns nothing — the same rule as the database unique grant key.
+ */
+export function emberCreditsForSubmit(input: {
+  coupleId: string;
+  date: string;
+  userId: string;
+  partnerSubmitted: boolean;
+  existingKeys: string[];
+}): { key: string; amount: number }[] {
+  const credits: { key: string; amount: number }[] = [];
+  const mine = ritualGrantKey(input.coupleId, input.date, input.userId);
+  if (!input.existingKeys.includes(mine)) {
+    credits.push({ key: mine, amount: EMBER.ritualEach });
+  }
+  if (input.partnerSubmitted) {
+    const both = bothGrantKey(input.coupleId, input.date);
+    if (!input.existingKeys.includes(both) && !credits.some((credit) => credit.key === both)) {
+      credits.push({ key: both, amount: EMBER.bothBonus });
+    }
+  }
+  return credits;
 }
 
 export function grantEmbers(input: {
