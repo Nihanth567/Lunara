@@ -311,6 +311,7 @@ export async function refreshStreakProtection(options: {
   if (Platform.OS === 'web') return;
 
   await cancelStreakProtection();
+  return;
 
   const { enabled, streak, todayComplete, reminderHour, reminderMinute } = options;
   if (!enabled || todayComplete || streak < MIN_PROTECTED_STREAK) return;
@@ -513,7 +514,7 @@ const TRIAL_DATA_TYPE = 'trial-ending';
  * to decide in, and late enough that they have actually used it — a reminder on
  * day 4 is an advert, and the store sends its own notice anyway.
  */
-export const TRIAL_REMINDER_LEAD_DAYS = 3;
+export const TRIAL_REMINDER_LEAD_DAYS = 2;
 
 /**
  * One gentle notice before a free trial turns into a charge.
@@ -549,8 +550,8 @@ export async function scheduleTrialEndingReminder(expiresAt: Date): Promise<void
   await Notifications.scheduleNotificationAsync({
     identifier: TRIAL_ID,
     content: {
-      title: 'Your free trial ends in a few days',
-      body: 'Nothing changes tonight — your nights can keep going, and one of you covers both.',
+      title: 'Lunara',
+      body: 'Your free week of Lunara Plus ends soon. Cancel in Settings before then and you will not be charged.',
       data: {
         screen: 'profile',
         notificationType: TRIAL_DATA_TYPE,

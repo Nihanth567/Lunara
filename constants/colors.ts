@@ -186,7 +186,7 @@ const tokens = {
   primarySoft: accent.glowSoft,
   /** Label on a glow fill — 11.44:1. */
   primaryForeground: ink[0],
-  primaryGlow: accent.glowSoft,
+  primaryWash: accent.glowSoft,
 
   /** Love, wherever the product is being affectionate rather than useful. */
   heart: accent.heart,

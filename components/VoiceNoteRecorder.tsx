@@ -19,7 +19,7 @@ import {
 } from 'expo-audio';
 import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
 import { SpringPressable } from '@/components/SpringPressable';
-import { formatDuration, VOICE_NOTE_MAX_SECONDS } from '@/lib/voiceNotes';
+import { formatDuration } from '@/lib/voiceNotes';
 import { haptic } from '@/lib/haptics';
 import { askWithReason } from '@/lib/permissions';
 import { hitSlopFor, pressScale, radius } from '@/constants/tokens';
@@ -50,6 +50,8 @@ interface Props {
    */
   onTranscribe?: () => Promise<void> | void;
   disabled?: boolean;
+  /** Stops the take at this many seconds. Free nights are 15. Plus is 60. */
+  maxSeconds?: number;
 }
 
 /**
@@ -67,12 +69,16 @@ export function VoiceNoteRecorder({
   onDelete,
   onTranscribe,
   disabled,
+  maxSeconds = 15,
 }: Props) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 250);
   const [busy, setBusy] = useState(false);
   const pulse = useSharedValue(0);
   const stoppingRef = useRef(false);
+  const holdingRef = useRef(false);
+  const holdReleaseRef = useRef(false);
+  const liveRef = useRef(false);
   const reduceMotion = useReducedMotion();
 
   const seconds = Math.floor(state.durationMillis / 1000);
@@ -111,7 +117,7 @@ export function VoiceNoteRecorder({
       haptic.error();
       Alert.alert(
         'Voice note',
-        'That recording didn’t upload — the connection may have dropped. Your written note is safe.',
+        'That recording did not upload. The network may have dropped. Your written note is safe.',
         [
           { text: 'Discard', style: 'cancel' },
           { text: 'Try again', onPress: () => void save(uri, recordedMs) },
@@ -123,7 +129,8 @@ export function VoiceNoteRecorder({
   }, [onRecorded]);
 
   const stop = useCallback(async () => {
-    if (stoppingRef.current) return;
+    if (stoppingRef.current || !liveRef.current) return;
+    liveRef.current = false;
     stoppingRef.current = true;
     haptic.recordStop();
     setBusy(true);
@@ -144,7 +151,7 @@ export function VoiceNoteRecorder({
       if (uri) await save(uri, recordedMs);
     } catch {
       haptic.error();
-      Alert.alert('Voice note', 'That recording didn’t save. Your written note is safe — feel free to try again.');
+      Alert.alert('Voice note', 'That recording did not save. Your written note is safe. Feel free to try again.');
     } finally {
       stoppingRef.current = false;
       setBusy(false);
@@ -153,8 +160,8 @@ export function VoiceNoteRecorder({
 
   // Stop on our own at the cap rather than letting a note run indefinitely.
   useEffect(() => {
-    if (recording && seconds >= VOICE_NOTE_MAX_SECONDS) void stop();
-  }, [recording, seconds, stop]);
+    if (recording && seconds >= maxSeconds) void stop();
+  }, [recording, seconds, stop, maxSeconds]);
 
   const start = async () => {
     if (busy || disabled) return;
@@ -183,7 +190,12 @@ export function VoiceNoteRecorder({
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
+      liveRef.current = true;
       haptic.recordStart();
+      if (!holdingRef.current && holdReleaseRef.current) {
+        holdReleaseRef.current = false;
+        await stop();
+      }
     } catch {
       haptic.error();
       Alert.alert('Voice note', 'Couldn’t start recording just now. Your written note is safe.');
@@ -217,7 +229,7 @@ export function VoiceNoteRecorder({
       // Was a bare try/finally: a failed delete rejected into nothing and the
       // note just stayed, with no word as to why.
       haptic.error();
-      Alert.alert('Voice note', 'That didn’t remove just now — the recording is still here. Try again in a moment.');
+      Alert.alert('Voice note', 'That did not remove just now. The recording is still here. Try again in a moment.');
     } finally {
       setBusy(false);
     }
@@ -291,7 +303,22 @@ export function VoiceNoteRecorder({
 
   return (
     <SpringPressable
-      onPress={recording ? stop : start}
+      onLongPress={() => {
+        if (recording || busy || disabled) return;
+        holdingRef.current = true;
+        holdReleaseRef.current = false;
+        void start();
+      }}
+      onPressOut={() => {
+        if (!holdingRef.current) return;
+        holdingRef.current = false;
+        holdReleaseRef.current = true;
+        void stop();
+      }}
+      onPress={() => {
+        if (holdingRef.current || busy || disabled) return;
+        void (recording ? stop() : start());
+      }}
       disabled={disabled || busy}
       // Busy shows its own "One moment…", and a disabled mic already greys
       // its icon and label below — neither wants the generic dim on top.
@@ -315,13 +342,13 @@ export function VoiceNoteRecorder({
       )}
       <Text style={[styles.recordText, { color: disabled ? palette.ink[4] : recording ? color : palette.content[1] }]}>
         {recording
-          ? `${formatDuration(seconds)} · tap to stop`
+          ? `${formatDuration(seconds)} · release, or tap to stop`
           : busy
             ? 'One moment…'
-            : 'Or say it out loud'}
+            : 'Hold to talk, or tap'}
       </Text>
       {recording && (
-        <Text style={styles.remaining}>{formatDuration(VOICE_NOTE_MAX_SECONDS - seconds)} left</Text>
+        <Text style={styles.remaining}>{formatDuration(maxSeconds - seconds)} left</Text>
       )}
     </SpringPressable>
   );
@@ -339,7 +366,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 12,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Fraunces_500Medium',
     color: palette.content[2],
   },
   iconBtn: { padding: 6 },
@@ -358,11 +385,11 @@ const styles = StyleSheet.create({
     backgroundColor: tint.cream(0.03),
   },
   recDot: { width: 10, height: 10, borderRadius: radius.sm },
-  recordText: { fontSize: 14, fontFamily: 'Nunito_700Bold' },
+  recordText: { fontSize: 14, fontFamily: 'Fraunces_600SemiBold' },
   remaining: {
     marginLeft: 'auto' as const,
     fontSize: 12,
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: 'Fraunces_400Regular',
     color: palette.content[2],
   },
 });

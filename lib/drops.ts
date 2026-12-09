@@ -90,7 +90,7 @@ export function dropRateLimitCopy(): string {
  */
 export function widgetSourceDrop(drops: DropRecord[], myUserId: string): DropRecord | null {
   const theirs = drops
-    .filter((drop) => drop.fromUserId !== myUserId)
+    .filter((drop) => drop.fromUserId !== myUserId && drop.kind !== 'hug')
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
   return theirs[0] ?? null;
 }
@@ -126,14 +126,14 @@ export function buildWidgetDropPayload(drop: DropRecord | null, fromName: string
  * Lock-screen copy. The caption stays in the app and, if they sent it for
  * the widget, on the widget — never in the push.
  */
-export function dropPushBody(kind: DropKind): { title: string; body: string } {
+export function dropPushBody(kind: DropKind, name = 'Your partner'): { title: string; body: string } {
   switch (kind) {
     case 'photo':
-      return { title: 'Lunara', body: 'Your partner sent you a photo.' };
+      return { title: 'Lunara', body: `${name} sent you a photo.` };
     case 'hug':
-      return { title: 'Lunara', body: 'Your partner sent you a hug.' };
+      return { title: 'Lunara', body: `${name} is thinking of you.` };
     case 'note':
-      return { title: 'Lunara', body: 'Your partner left you a note.' };
+      return { title: 'Lunara', body: `${name} sent you a note.` };
   }
 }
 

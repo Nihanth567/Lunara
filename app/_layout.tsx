@@ -9,13 +9,11 @@ import { useFonts } from 'expo-font';
 // One rounded family for everything — display, the couple's words, and every
 // piece of chrome. See constants/typography.ts for why.
 import {
-  Nunito_400Regular,
-  Nunito_500Medium,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-} from '@expo-google-fonts/nunito';
-import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p';
+  Fraunces_400Regular,
+  Fraunces_400Regular_Italic,
+  Fraunces_500Medium,
+  Fraunces_600SemiBold,
+} from '@expo-google-fonts/fraunces';
 import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
@@ -85,10 +83,13 @@ function RootLayoutNav() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(onboarding)" />
       <Stack.Screen name="(app)" />
-      <Stack.Screen
-        name="reveal"
-        options={{ animation: 'fade', presentation: 'fullScreenModal' }}
-      />
+      <Stack.Screen name="settings" />
+      <Stack.Screen name="moon-market" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="doodle" options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="answer" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="send" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="night/[date]" />
+      <Stack.Screen name="promises" />
       <Stack.Screen
         name="(modals)"
         options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
@@ -97,17 +98,13 @@ function RootLayoutNav() {
         name="keepsakes"
         options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
       />
-      <Stack.Screen name="moment/[date]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="weekly-recap" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="weekly-recap" />
       {/* Deep-link targets: the widget's lunara://tonight and the invite link's
           lunara://join/<code>. Both redirect rather than render. */}
       <Stack.Screen name="tonight" />
-      <Stack.Screen name="drops" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="drop" options={{ animation: 'fade', presentation: 'fullScreenModal' }} />
-      <Stack.Screen name="know-me" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="market" options={{ animation: 'slide_from_bottom' }} />
-      <Stack.Screen name="postcard" options={{ animation: 'fade', presentation: 'modal' }} />
-      <Stack.Screen name="promises" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="drops" />
+      <Stack.Screen name="drop" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="know-me" />
       <Stack.Screen name="join/[code]" />
     </Stack>
   );
@@ -115,12 +112,10 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Nunito_400Regular,
-    Nunito_500Medium,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    PressStart2P_400Regular,
+    Fraunces_400Regular,
+    Fraunces_400Regular_Italic,
+    Fraunces_500Medium,
+    Fraunces_600SemiBold,
   });
 
   useEffect(() => {

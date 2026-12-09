@@ -1,54 +1,59 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { bothGrantKey, emberCreditsForSubmit, EMBER, ritualGrantKey } from './economy.ts';
 import {
   canStartPromise,
-  promiseCopy,
-  promiseGrantKey,
-  promiseNudgeCopy,
+  promiseLimitCopy,
   promiseProgress,
-  FREE_ACTIVE_PROMISES,
+  promiseStatusCopy,
 } from './promises.ts';
 
-test('a submit credits the author once, and the pair once both are in', () => {
-  const first = emberCreditsForSubmit({
-    coupleId: 'c',
-    date: '2026-12-08',
-    userId: 'a',
-    partnerSubmitted: false,
-    existingKeys: [],
-  });
-  assert.deepEqual(first, [{ key: ritualGrantKey('c', '2026-12-08', 'a'), amount: EMBER.ritualEach }]);
+const members = ['a', 'b'];
 
-  const again = emberCreditsForSubmit({
-    coupleId: 'c',
-    date: '2026-12-08',
-    userId: 'a',
-    partnerSubmitted: true,
-    existingKeys: first.map((credit) => credit.key),
+test('tick mode is kept on two ticks, photo mode on two photos, and one proof waits', () => {
+  const waiting = promiseProgress({
+    proofUserIds: ['a'],
+    memberIds: members,
+    mode: 'tick',
+    timeframe: 'none',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    today: '2026-12-02',
   });
-  assert.deepEqual(again, [{ key: bothGrantKey('c', '2026-12-08'), amount: EMBER.bothBonus }]);
-
-  const third = emberCreditsForSubmit({
-    coupleId: 'c',
-    date: '2026-12-08',
-    userId: 'a',
-    partnerSubmitted: true,
-    existingKeys: [...first.map((credit) => credit.key), bothGrantKey('c', '2026-12-08')],
+  assert.equal(waiting, 'waiting');
+  const kept = promiseProgress({
+    proofUserIds: ['a', 'b'],
+    memberIds: members,
+    mode: 'tick',
+    timeframe: 'week',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    today: '2026-12-20',
   });
-  assert.deepEqual(third, []);
+  assert.equal(kept, 'kept');
+  const photos = promiseProgress({
+    proofUserIds: ['a', 'b'],
+    memberIds: members,
+    mode: 'photo',
+    timeframe: 'month',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    today: '2026-12-03',
+  });
+  assert.equal(photos, 'kept');
 });
 
-test('one active promise is free, more needs premium, and a miss is not a loss', () => {
-  assert.equal(FREE_ACTIVE_PROMISES, 1);
+test('a free couple has one active promise, Plus has no cap, and a past window is not a failure', () => {
   assert.equal(canStartPromise(0, false), true);
   assert.equal(canStartPromise(1, false), false);
   assert.equal(canStartPromise(4, true), true);
-  assert.equal(promiseProgress([], ['a', 'b']), 'open');
-  assert.equal(promiseProgress(['a'], ['a', 'b']), 'waiting');
-  assert.equal(promiseProgress(['a', 'b'], ['a', 'b']), 'kept');
-  assert.equal(promiseProgress(['a', 'a'], ['a', 'b']), 'waiting');
-  assert.doesNotMatch(promiseCopy('waiting'), /sad|hungry|sick|failed|broke|guilt/i);
-  assert.doesNotMatch(promiseNudgeCopy(), /sad|hungry|waiting on you to not|streak/i);
-  assert.equal(promiseGrantKey('p1'), 'promise:p1');
+  assert.match(promiseLimitCopy(), /Lunara Plus/);
+  const missed = promiseProgress({
+    proofUserIds: [],
+    memberIds: members,
+    mode: 'tick',
+    timeframe: 'week',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    today: '2026-12-20',
+  });
+  assert.equal(missed, 'missed');
+  const label = promiseStatusCopy(missed, 'Sam', false);
+  assert.equal(label, 'Not this time');
+  assert.equal(label.toLowerCase().includes('fail'), false);
 });

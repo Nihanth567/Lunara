@@ -56,7 +56,7 @@ export function tonightUrl(): string {
  */
 export function inviteShareMessage(code: string): string {
   const normalized = normalizeInviteCode(code);
-  return `Join me on Lunara — our private nightly ritual. Enter the code ${normalized}, or tap ${inviteUrl(normalized)} if you already have the app.`;
+  return `I saved us a spot in Lunara. One small question a night, just us. Get the app and enter ${normalized}, or tap ${inviteUrl(normalized)} if you have it.`;
 }
 
 // ─── Pending invite (cold start) ─────────────────────────────────────────────

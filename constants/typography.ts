@@ -13,7 +13,7 @@ import { Platform, type TextStyle } from 'react-native';
  *
  * ─── Why one rounded family ─────────────────────────────────────────────────
  *
- * **Nunito**, everywhere. Its terminals are rounded, which is most of what
+ * **Fraunces**, everywhere. Its terminals are rounded, which is most of what
  * makes a typeface read as *cozy* rather than *designed* — the same reason the
  * friendliest consumer apps (Cal AI, Finch) set their headlines in a soft,
  * heavy sans instead of a serif. It replaced Fraunces + Plus Jakarta Sans: a
@@ -25,12 +25,12 @@ import { Platform, type TextStyle } from 'react-native';
  *
  *   800 ExtraBold — display, titles, big numbers
  *   700 Bold      — headings, buttons, labels
- *   600 SemiBold  — captions and small labels (Nunito runs light, so small
+ *   600 SemiBold  — captions and small labels (Fraunces runs light, so small
  *                   text on a dark ground needs the extra weight)
  *   500 Medium    — the couple's own words, read back
  *   400 Regular   — running text and inputs
  *
- * Still not Inter: Inter is the visual default of generated UI, and it has no
+ * Still not the system face: the system face is the visual default of generated UI, and it has no
  * warmth at all.
  *
  * ─── Tracking ────────────────────────────────────────────────────────────────
@@ -44,13 +44,13 @@ import { Platform, type TextStyle } from 'react-native';
 
 export const fonts = {
   /** Display, titles and numerals. */
-  display: 'Nunito_800ExtraBold',
+  display: 'Fraunces_600SemiBold',
   /** The couple's own words, read back. */
-  displayLight: 'Nunito_500Medium',
-  sans: 'Nunito_400Regular',
-  sansMedium: 'Nunito_600SemiBold',
-  sansSemiBold: 'Nunito_700Bold',
-  sansBold: 'Nunito_800ExtraBold',
+  displayLight: 'Fraunces_400Regular',
+  sans: 'Fraunces_400Regular',
+  sansMedium: 'Fraunces_500Medium',
+  sansSemiBold: 'Fraunces_600SemiBold',
+  sansBold: 'Fraunces_600SemiBold',
 } as const;
 
 /**
@@ -178,7 +178,7 @@ export const type = {
 
 /**
  * Lining figures for anything that changes in place — a streak counter, a
- * timer, a stat that ticks up. Nunito's numerals are proportional, so without
+ * timer, a stat that ticks up. Fraunces's numerals are proportional, so without
  * this a "9" narrower than a "0" makes the whole row jitter on every update.
  */
 export const tabularNumerals: TextStyle = {

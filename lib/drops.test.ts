@@ -91,7 +91,7 @@ test('push names the kind and never the caption', () => {
     assert.match(copy.body, /partner/i);
   }
   assert.match(dropPushBody('photo').body, /photo/);
-  assert.match(dropPushBody('hug').body, /hug/);
+  assert.match(dropPushBody('hug').body, /thinking of you/);
   assert.doesNotMatch(dropPushBody('note').body, /caption/i);
 });
 

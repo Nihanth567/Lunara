@@ -84,10 +84,10 @@ export default function Index() {
             router.replace('/(onboarding)/auth?after=trial' as never);
             return;
           case 'profile':
-            router.replace('/(onboarding)/profile-setup');
+            router.replace('/(onboarding)/name');
             return;
           case 'pairing':
-            router.replace('/(onboarding)/pairing');
+            router.replace('/(onboarding)/invite');
             return;
           case 'finish':
             // Already in a couple — only the flag is missing. Setting it

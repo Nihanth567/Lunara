@@ -15,7 +15,7 @@ import { supabase } from '@/lib/supabase';
  * value — `isLocalVoiceNote` is what tells the two apart everywhere else.
  */
 
-export type VoiceSlot = 'grateful' | 'cute' | 'grow';
+export type VoiceSlot = 'grateful' | 'cute' | 'grow' | 'answer';
 
 export const VOICE_BUCKET = 'voice-notes';
 

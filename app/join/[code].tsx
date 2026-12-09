@@ -4,9 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { StarField } from '@/components/StarField';
 import { LunaraButton } from '@/components/LunaraButton';
-import { ThinkingOrb } from '@/components/ThinkingOrb';
 import { SpringPressable } from '@/components/SpringPressable';
 import { useApp } from '@/context/AppContext';
 import { radius } from '@/constants/tokens';
@@ -68,7 +66,7 @@ export default function JoinDeepLink() {
       // Signed in or not, the join form is where this lands: a partner joining
       // with a code gives a name there instead of signing in.
       if (cancelled) return;
-      router.replace(`/(onboarding)/pairing?code=${encodeURIComponent(normalized)}` as never);
+      router.replace('/(onboarding)/code' as never);
     })();
 
     return () => { cancelled = true; };
@@ -80,12 +78,7 @@ export default function JoinDeepLink() {
         {/* "Connecting" — a constellation wiring itself together — is a
             near-literal match for what this screen is actually doing:
             resolving one partner's invite into a shared couple. */}
-        <ThinkingOrb
-          state="connecting"
-          size={64}
-          theme="dark"
-          accessibilityLabel="Joining your partner"
-        />
+        <View accessibilityLabel="Joining your partner" style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: palette.content[2] }} />
       </View>
     );
   }
@@ -98,7 +91,7 @@ export default function JoinDeepLink() {
       locations={[0, 0.3, 0.55, 0.8, 1]}
       style={styles.container}
     >
-      <StarField />
+      <View />
       <View
         style={[
           styles.content,
@@ -118,7 +111,7 @@ export default function JoinDeepLink() {
         </Text>
         <Text style={styles.body}>
           {malformed
-            ? 'Invite links sometimes get clipped on their way through a message. Nothing is lost — ask your partner for the six-character code and type it in.'
+            ? 'Invite links sometimes get clipped on their way through a message. Nothing is lost. Ask your partner for the six-character code and type it in.'
             : 'You and your partner are already connected, so there’s nothing to join. Tonight’s three are waiting whenever you are.'}
         </Text>
 
@@ -162,19 +155,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    fontFamily: 'Nunito_800ExtraBold',
+    fontFamily: 'Fraunces_600SemiBold',
     color: palette.content[0],
     textAlign: 'center',
     letterSpacing: -0.4,
   },
   body: {
     fontSize: 14,
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: 'Fraunces_400Regular',
     color: palette.content[1],
     textAlign: 'center',
     lineHeight: 21,
   },
   actions: { alignSelf: 'stretch', marginTop: 14, gap: 4 },
   secondary: { alignItems: 'center', paddingVertical: 12 },
-  secondaryText: { fontSize: 14, fontFamily: 'Nunito_600SemiBold', color: palette.content[1] },
+  secondaryText: { fontSize: 14, fontFamily: 'Fraunces_500Medium', color: palette.content[1] },
 });

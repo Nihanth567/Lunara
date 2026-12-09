@@ -55,28 +55,22 @@ export interface PremiumFeature {
 
 export const PREMIUM_FEATURES: PremiumFeature[] = [
   {
-    icon: 'images-outline',
-    text: 'Unlimited photos and notes — three a week stay free',
-    short: 'unlimited drops',
-    gate: 'lib/economy.ts canSendWeeklyDrop',
+    icon: 'heart-outline',
+    text: 'Unlimited promises',
+    short: 'unlimited promises',
+    gate: 'lib/promises.ts canStartPromise',
   },
   {
-    icon: 'grid-outline',
-    text: 'Every decor slot in the loft, and the extra cosmetic line',
-    short: 'more decor',
-    gate: 'lib/economy.ts decorSlotCount',
-  },
-  {
-    icon: 'mail-outline',
-    text: 'Postcard extras and more question decks',
-    short: 'postcard extras',
+    icon: 'chatbubble-outline',
+    text: 'A bonus question any night',
+    short: 'bonus question',
     gate: 'app/(modals)/paywall.tsx',
   },
   {
-    icon: 'people-outline',
-    text: 'One plan covers both of you',
-    short: 'both of you',
-    gate: 'context/AppContext — couple.isSubscribed is bool_or across members',
+    icon: 'mic-outline',
+    text: 'Longer voice notes, 60 seconds',
+    short: 'longer voice notes',
+    gate: 'lib/questions.ts VOICE_SECONDS_PLUS',
   },
 ];
 

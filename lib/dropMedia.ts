@@ -18,6 +18,22 @@ export async function uploadDropPhoto(input: {
   return path;
 }
 
+/** A ritual photo, stored beside the answer. It is not a widget drop. */
+export async function uploadAnswerPhoto(input: {
+  coupleId: string;
+  date: string;
+  localUri: string;
+}): Promise<string> {
+  const path = `answers/${input.coupleId}/${input.date}.jpg`;
+  const bytes = await new File(input.localUri).arrayBuffer();
+  const { error } = await supabase.storage.from(DROP_BUCKET).upload(path, bytes, {
+    contentType: 'image/jpeg',
+    upsert: true,
+  });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
 export async function removeDropPhoto(path: string): Promise<void> {
   if (isLocalDrop(path)) return;
   const { error } = await supabase.storage.from(DROP_BUCKET).remove([path]);

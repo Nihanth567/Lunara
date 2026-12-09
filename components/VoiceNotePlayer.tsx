@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   pillCompact: { paddingVertical: 7, paddingHorizontal: 10 },
   text: {
     fontSize: 12,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Fraunces_500Medium',
   },
   track: {
     flex: 1,

@@ -3,7 +3,6 @@ import { Text, StyleSheet, ViewStyle, View } from 'react-native';
 import { type, maxFontScale } from '@/constants/typography';
 import { radius, elevation, space, touchTarget } from '@/constants/tokens';
 import { glow, palette, tint } from '@/constants/colors';
-import { ThinkingOrb } from '@/components/ThinkingOrb';
 import { SpringPressable } from '@/components/SpringPressable';
 
 interface LunaraButtonProps {
@@ -111,12 +110,7 @@ export function LunaraButton({
           // `theme` maps directly onto the ink this button already used:
           // dark dots on the apricot primary fill, light dots on the dark
           // secondary fill — same contrast rule, no color prop needed.
-          <ThinkingOrb
-            state="working"
-            size={20}
-            theme={isPrimary ? 'light' : 'dark'}
-            accessibilityLabel={`${title}, loading`}
-          />
+          <Text style={type.label} maxFontSizeMultiplier={maxFontScale}>{title}</Text>
         ) : (
           <Text
             maxFontSizeMultiplier={maxFontScale}
