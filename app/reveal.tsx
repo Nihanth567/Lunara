@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
+  FadeIn,
   useSharedValue,
   useAnimatedStyle,
   useReducedMotion,
@@ -335,7 +336,7 @@ export default function RevealScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Title */}
-          <Animated.View style={styles.titleSection}>
+          <Animated.View entering={FadeIn.duration(duration.reveal)} style={styles.titleSection}>
           {/*
             Replaces a static moon glyph. This is the payoff screen, so it gets
             the companion at hero size in its brightest state — the one visual

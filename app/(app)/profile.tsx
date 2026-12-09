@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   Linking,
+  TextInput,
 } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
@@ -23,6 +24,8 @@ import * as Sharing from 'expo-sharing';
 import { StarField } from '@/components/StarField';
 import { MoonPhaseIndicator } from '@/components/MoonPhaseIndicator';
 import { DateNightSection } from '@/components/DateNightSection';
+import { useAnniversary } from '@/hooks/useAnniversary';
+import { deletionKeepsBilling } from '@/lib/billingCopy';
 import { SpringPressable } from '@/components/SpringPressable';
 import { useApp } from '@/context/AppContext';
 import { isPro, premiumSummary } from '@/lib/entitlements';
@@ -206,9 +209,11 @@ export default function ProfileScreen() {
   const [timePickerVisible, setTimePickerVisible] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const proUser = isPro(couple);
-
-  const goToPaywall = () => router.push('/(modals)/paywall');
+  const anniversary = useAnniversary();
+  const [togetherDraft, setTogetherDraft] = useState(anniversary.togetherSince ?? '');
+  useEffect(() => {
+    if (anniversary.togetherSince) setTogetherDraft(anniversary.togetherSince);
+  }, [anniversary.togetherSince]);
 
   const topPad = insets.top + (Platform.OS === 'web' ? 67 : 0);
   const bottomPad = insets.bottom + 90 + (Platform.OS === 'web' ? 34 : 0);
@@ -340,7 +345,7 @@ export default function ProfileScreen() {
       'Delete your account?',
       `This erases your profile, every night you’ve written, your voice notes and your keepsakes. Because your nights are shared, they also disappear from your partner’s Moments. This cannot be undone.${
         isPro(couple)
-          ? '\n\nYour Lunara+ subscription is billed by Apple and is not cancelled by deleting your account. Cancel it in Settings → your name → Subscriptions, or you will keep being charged.'
+          ? `\n\n${deletionKeepsBilling(Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web')}`
           : ''
       }`,
       [
@@ -574,10 +579,62 @@ export default function ProfileScreen() {
            </View>
         </Animated.View>
 
-        {/* Growth & Date Night Ideas */}
         {couple && (
-          <DateNightSection isPro={proUser} onUnlock={goToPaywall} />
+          <Animated.View style={styles.keepsakeCard}>
+            <SpringPressable style={styles.keepsakeRow} scaleTo={pressScale.card} onPress={() => router.push('/drops' as never)}>
+              <View style={styles.keepsakeIcon}>
+                <Ionicons name="camera-outline" size={20} color={palette.accent.heart} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.keepsakeTitle}>Photos and notes</Text>
+                <Text style={styles.keepsakeSub}>On their home screen, the moment you send it</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={palette.content[2]} />
+            </SpringPressable>
+            <SpringPressable style={styles.keepsakeRow} scaleTo={pressScale.card} onPress={() => router.push('/know-me' as never)}>
+              <View style={styles.keepsakeIcon}>
+                <Ionicons name="help-circle-outline" size={20} color={palette.accent.moon} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.keepsakeTitle}>How well do you know me?</Text>
+                <Text style={styles.keepsakeSub}>A playful round. Answers stay sealed until you both finish.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={palette.content[2]} />
+            </SpringPressable>
+          </Animated.View>
         )}
+
+        {couple && (
+          <View style={styles.keepsakeCard}>
+            <Text style={styles.keepsakeTitle}>Together since</Text>
+            <Text style={styles.keepsakeSub}>
+              {anniversary.upcoming
+                ? `We’ll remember ${anniversary.upcoming.date} — ${anniversary.upcoming.years} ${anniversary.upcoming.years === 1 ? 'year' : 'years'}. Only if reminders are on.`
+                : 'Optional. A date, and one quiet reminder on the morning of it.'}
+            </Text>
+            <TextInput
+              value={togetherDraft || anniversary.togetherSince || ''}
+              onChangeText={setTogetherDraft}
+              placeholder="2019-06-01"
+              placeholderTextColor={palette.content[2]}
+              style={styles.togetherInput}
+              autoCapitalize="none"
+            />
+            <SpringPressable
+              onPress={() => {
+                anniversary.save(togetherDraft || anniversary.togetherSince).catch((error) => {
+                  haptic.error();
+                  Alert.alert('That date didn’t save', error instanceof Error ? error.message : 'Try a date like 2019-06-01.');
+                });
+              }}
+              style={styles.togetherSave}
+            >
+              <Text style={styles.togetherSaveText}>Save this date</Text>
+            </SpringPressable>
+          </View>
+        )}
+
+        {couple && <DateNightSection />}
 
         {/* Settings */}
          <Animated.View style={styles.settingsSection}>
@@ -791,6 +848,19 @@ const styles = StyleSheet.create({
   },
   keepsakeTitle: { fontSize: 14, fontFamily: 'Nunito_700Bold', color: palette.content[0] },
   keepsakeSub: { fontSize: 12, fontFamily: 'Nunito_400Regular', color: palette.content[2] },
+  togetherInput: {
+    marginTop: 8,
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+    backgroundColor: palette.ink[1],
+    color: palette.content[0],
+    fontFamily: 'Nunito_500Medium',
+    fontSize: 16,
+    paddingHorizontal: 14,
+  },
+  togetherSave: { alignSelf: 'flex-start', paddingVertical: 8 },
+  togetherSaveText: { fontSize: 14, fontFamily: 'Nunito_700Bold', color: palette.accent.glow },
 
   // Premium
   premiumCard: {

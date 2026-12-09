@@ -3,6 +3,8 @@ import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { askWithReason } from '@/lib/permissions';
+import { anniversaryNotification, nextAnniversary } from '@/lib/anniversary';
+import { todayKey } from '@/lib/streak';
 
 // Configure how notifications appear when the app is in the foreground
 Notifications.setNotificationHandler({
@@ -518,7 +520,7 @@ export const TRIAL_REMINDER_LEAD_DAYS = 3;
  *
  * ─── Why this exists at all ──────────────────────────────────────────────────
  *
- * A 21-day trial is long enough that its ending is genuinely a surprise, and
+ * A two-week trial is long enough that its ending is genuinely a surprise, and
  * being surprised by a charge is the single fastest way to earn a refund
  * request and a one-star review. Telling people plainly is both the decent
  * thing and the commercially better one.
@@ -569,5 +571,49 @@ export async function cancelTrialEndingReminder(): Promise<void> {
     await Notifications.cancelScheduledNotificationAsync(TRIAL_ID);
   } catch {
     // Nothing scheduled under that id. Cancelling an absent notice is a no-op.
+  }
+}
+
+const ANNIVERSARY_ID = 'lunara_anniversary';
+
+/**
+ * One local notice on the morning of the next anniversary.
+ *
+ * Only while reminders are on — the same opt-in as the nightly nudge. The
+ * copy is not a promotion, and it does not mention the subscription.
+ */
+export async function scheduleAnniversaryReminder(
+  togetherSince: string | null,
+  enabled: boolean,
+): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await cancelAnniversaryReminder();
+  if (!enabled || !togetherSince) return;
+  const next = nextAnniversary(togetherSince, todayKey());
+  if (!next) return;
+  const fireAt = new Date(`${next.date}T09:00:00`);
+  if (fireAt.getTime() <= Date.now()) return;
+  const copy = anniversaryNotification(next.years);
+  await Notifications.scheduleNotificationAsync({
+    identifier: ANNIVERSARY_ID,
+    content: {
+      title: copy.title,
+      body: copy.body,
+      data: { screen: 'profile', notificationType: 'anniversary' },
+      sound: false,
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: fireAt,
+    },
+  });
+}
+
+export async function cancelAnniversaryReminder(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    await Notifications.cancelScheduledNotificationAsync(ANNIVERSARY_ID);
+  } catch {
+    // Nothing scheduled.
   }
 }

@@ -58,6 +58,8 @@ export interface EventProps {
   trialDays?: number;
   /** Whether the couple has both members joined — one-person-pays depends on it. */
   paired?: boolean;
+  /** Which paywall layout was showing: 'steps' | 'simple'. */
+  variant?: string;
 }
 
 /**

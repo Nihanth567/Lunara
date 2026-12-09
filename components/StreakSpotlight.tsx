@@ -32,6 +32,7 @@ function getCaption(
   longestStreak: number,
   atRisk: boolean,
   isProtected: boolean,
+  resting: boolean,
 ): { title: string; sub: string } {
   if (streak === 0 && longestStreak === 0) {
     return {
@@ -54,6 +55,13 @@ function getCaption(
   // A run that's being carried over a missed night says so plainly, once. It's
   // the difference between "you broke it" and "we kept it for you" — and the
   // second one is the reason anyone comes back on day 9.
+  if (resting) {
+    return {
+      title,
+      sub: 'A quiet night is resting with you. Still going.',
+    };
+  }
+
   if (isProtected) {
     return {
       title,
@@ -93,6 +101,8 @@ interface Props {
   atRisk?: boolean;
   /** The one missed night this run is stepping over, if there is one. */
   protectedNight?: boolean;
+  /** A freeze is holding a missed night. Softer than grace, and never a scold. */
+  resting?: boolean;
   /**
    * Quieter rendering for when tonight is still unfinished: the streak sits
    * *below* the ritual then, and a full-size module there would read as the
@@ -107,6 +117,7 @@ export function StreakSpotlight({
   longestStreak,
   atRisk = false,
   protectedNight = false,
+  resting = false,
   compact = false,
 }: Props) {
   const next = nextMilestone(streak);
@@ -114,7 +125,7 @@ export function StreakSpotlight({
   const progress = next
     ? Math.min(1, Math.max(streak > 0 ? 0.04 : 0, (streak - prev) / (next - prev)))
     : 1;
-  const { title, sub } = getCaption(streak, longestStreak, atRisk, protectedNight);
+  const { title, sub } = getCaption(streak, longestStreak, atRisk, protectedNight, resting);
   const tierColor = getMoonColor(streak);
 
   if (compact) {

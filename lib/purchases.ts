@@ -1,9 +1,10 @@
 import { Platform } from 'react-native';
 import Purchases, {
-  PACKAGE_TYPE,
   type CustomerInfo,
   type PurchasesPackage,
 } from 'react-native-purchases';
+import { DEFAULT_TRIAL_DAYS } from '@/lib/pricing';
+import { defaultPlanType, planSortKey } from '@/lib/paywall';
 
 /**
  * The single entitlement. An active weekly or yearly subscription —
@@ -24,7 +25,8 @@ export const ENTITLEMENT_ID = 'premium';
  * localisation all come from the store via RevenueCat, because a price written
  * into an app binary is a price that goes stale in a region you do not watch.
  *
- * At launch: weekly $2.99 and yearly $48, each with a 21-day free trial.
+ * At launch: weekly $2.99 and yearly $48, each with a 14-day free trial
+ * (the Apple-allowed 2-week length — 21 days is not an App Store option).
  * Monthly is no longer sold; if the offering still carries one, the paywall
  * leaves it unlisted (see `packageRank`).
  */
@@ -34,12 +36,12 @@ export const PRODUCT_IDS = {
 } as const;
 
 /**
- * The trial we ask the stores for. Declared for copy and for the day-18
- * reminder; the *authoritative* number is whatever `introPrice` reports on the
- * package the person is actually looking at, and the paywall reads that rather
- * than this.
+ * The trial we ask the stores for. The *authoritative* number is whatever
+ * `introPrice` reports on the package the person is looking at. This is only
+ * the fallback for Terms and reminders before the store has answered, and it
+ * is an Apple-allowed length (2 weeks). See `DEFAULT_TRIAL_DAYS`.
  */
-export const TRIAL_DAYS = 21;
+export const TRIAL_DAYS = DEFAULT_TRIAL_DAYS;
 
 const IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
@@ -148,35 +150,19 @@ export function entitlementExpiry(customerInfo: CustomerInfo): string | null {
  * Display order for the plan list, and the one genuinely load-bearing
  * monetisation decision in this file.
  *
- * **Weekly first, and weekly pre-selected.** Not annual.
+ * **Annual first, and annual pre-selected.** Weekly stays on the screen.
  *
- * This inverts what the paywall used to do. The previous version sorted annual
- * to the top and called `setSelected(annual)`, so the default path was a
- * year's commitment from somebody who had not yet finished a single night.
- *
- * The reason to change it is revenue, not taste: across Adapty's 2026 sample
- * (~16k apps, ~$3B), weekly-with-trial returns roughly $7 per user on day one
- * and about $54 by year end, against roughly $42 day-one and about $50 by year
- * end for annual-with-trial. Weekly plans are now around 55% of subscription
- * revenue, up from about 43% two years ago. Annual wins the first day and loses
- * the year.
- *
- * Annual is still *offered* — a couple who knows they want this should be able
- * to say so and pay less — it is simply no longer the silent default.
+ * The launch paywall experiment (see `lib/paywall.ts`) leads with the yearly
+ * plan: the billed amount is the prominent price, which is also what Google
+ * Play requires for a non-monthly plan, and a couple who wants the smaller
+ * weekly commitment can still choose it. The ordering lives in `planSortKey`
+ * so a dashboard drag cannot silently revert it.
  *
  * Those two are the only plans sold. Anything else the offering carries — a
- * leftover monthly, a custom package — ranks `null` and is left unlisted
- * rather than featured, so the paywall shows exactly what the pricing names.
+ * leftover monthly, a custom package — ranks `null` and is left unlisted.
  */
 export function packageRank(pkg: PurchasesPackage): number | null {
-  switch (pkg.packageType) {
-    case PACKAGE_TYPE.WEEKLY:
-      return 0;
-    case PACKAGE_TYPE.ANNUAL:
-      return 1;
-    default:
-      return null;
-  }
+  return planSortKey(pkg.packageType);
 }
 
 /** The plans the paywall lists: weekly, then yearly, and nothing else. */
@@ -187,15 +173,13 @@ export function orderPackages(packages: PurchasesPackage[]): PurchasesPackage[] 
 }
 
 /**
- * The plan selected when the paywall opens: weekly, or nothing.
- *
- * This used to fall through to "whatever ranks next", so an offering missing
- * its weekly package silently pre-selected the yearly commitment — the exact
- * default the ordering above exists to prevent. With no weekly, nothing is
- * pre-selected and the person picks.
+ * The plan selected when the paywall opens: annual, or weekly if that is all
+ * the offering contains, or nothing.
  */
 export function defaultPackage(packages: PurchasesPackage[]): PurchasesPackage | null {
-  return packages.find((pkg) => pkg.packageType === PACKAGE_TYPE.WEEKLY) ?? null;
+  const preferred = defaultPlanType(packages.map((pkg) => pkg.packageType));
+  if (!preferred) return null;
+  return packages.find((pkg) => pkg.packageType === preferred) ?? null;
 }
 
 /**

@@ -16,6 +16,17 @@ export type TrialUnit = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | (string & {});
 export const WEEKS_PER_YEAR = 52;
 
 /**
+ * The introductory length we ask the stores for, when the store has not
+ * answered yet.
+ *
+ * App Store Connect only offers 3 days, 1 week, 2 weeks, 1/2/3/6 months, or
+ * 1 year. 21 days is not among them, so the written default is 14 (2 weeks).
+ * The paywall still prefers `introPrice` over this the moment the store
+ * reports a length.
+ */
+export const DEFAULT_TRIAL_DAYS = 14;
+
+/**
  * A free trial's length in days, for the lede ("Free for 21 days") and for
  * analytics. Days and weeks are exact; months and years are the usual
  * approximations. `null` for anything the store reports that isn't a length.

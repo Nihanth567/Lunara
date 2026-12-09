@@ -25,6 +25,8 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { SpringPressable } from '@/components/SpringPressable';
 import { RitualCard, CardType } from '@/components/RitualCard';
 import { StreakSpotlight } from '@/components/StreakSpotlight';
+import { StreakFreezeCard } from '@/components/StreakFreezeCard';
+import { HoldToHug } from '@/components/HoldToHug';
 import { TogetherPointsChip } from '@/components/TogetherPointsChip';
 import { CoupleCompanion } from '@/components/CoupleCompanion';
 import { LunaraButton } from '@/components/LunaraButton';
@@ -34,6 +36,8 @@ import { NotSignedInError, useApp, type DailyEntry } from '@/context/AppContext'
 import { useCompanion } from '@/hooks/useCompanion';
 import { useNudge } from '@/hooks/useNudge';
 import { isPartnerJoined, partnerLabel } from '@/lib/partner';
+import { completedDates } from '@/lib/streak';
+import { freezesRemaining, suggestFreezeDate } from '@/lib/streakFreeze';
 import { inviteShareMessage } from '@/lib/inviteLinks';
 import {
   deleteVoiceNote,
@@ -44,7 +48,7 @@ import {
 import { dailyPrompt } from '@/lib/dailyPrompts';
 import { tonightPhase } from '@/lib/nudge';
 import { haptic } from '@/lib/haptics';
-import { radius, elevation, space, duration, spring } from '@/constants/tokens';
+import { radius, elevation, space, duration, spring, pressScale } from '@/constants/tokens';
 import { gradients, glow, palette, tint } from '@/constants/colors';
 import { type as text, maxFontScale, tabularNumerals } from '@/constants/typography';
 
@@ -278,7 +282,7 @@ function WaitingState({
   nightsWaiting: number;
   streak: number;
 }) {
-  const { sendNudge } = useApp();
+  const { sendNudge, sendDrop } = useApp();
   const [nudge, setNudge] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   const handleNudge = async () => {
@@ -372,6 +376,17 @@ function WaitingState({
           <Text style={styles.shareText}>Text them</Text>
         </SpringPressable>
       </View>
+      <HoldToHug
+        label="Hold to send a hug"
+        onComplete={() => {
+          sendDrop({ kind: 'hug' })
+            .then(() => haptic.success())
+            .catch((error) => {
+              haptic.error();
+              Alert.alert('The hug didn’t send', error instanceof Error ? error.message : 'Try again in a moment.');
+            });
+        }}
+      />
     </Animated.View>
   );
 }
@@ -496,6 +511,8 @@ export default function TonightScreen() {
     ritualDate,
     setVoiceNote,
     partnerWaitingOnYou,
+    freezeDates,
+    useStreakFreeze,
   } = useApp();
 
   const [grateful, setGrateful] = useState(todayEntry?.grateful ?? '');
@@ -834,6 +851,14 @@ export default function TonightScreen() {
       style={styles.container}
     >
       <StarField />
+      <SpringPressable
+        style={[styles.cameraBtn, { top: topPad + 8 }]}
+        onPress={() => router.push('/drop' as never)}
+        scaleTo={pressScale.icon}
+        accessibilityLabel="Send your partner a photo"
+      >
+        <Ionicons name="camera-outline" size={20} color={palette.accent.glow} />
+      </SpringPressable>
 
       {/*
         Keyboard-aware rather than keyboard-avoiding. The old
@@ -889,6 +914,18 @@ export default function TonightScreen() {
         {couple && !partnerHere && (
           <InvitePartnerCard inviteCode={couple.inviteCode} />
         )}
+
+        {phase !== 'writing' && phase !== 'ready_to_reveal' && (() => {
+          const suggestion = suggestFreezeDate(completedDates(entries), freezeDates, ritualDate);
+          const remaining = freezesRemaining(freezeDates, ritualDate);
+          if (!suggestion || remaining <= 0) return null;
+          return (
+            <StreakFreezeCard
+              remaining={remaining}
+              onUse={() => useStreakFreeze(suggestion)}
+            />
+          );
+        })()}
 
         {/* They've written; you haven't. Their words stay sealed — only the fact. */}
         {partnerHere && !isSubmitted && partnerWaitingOnYou && (
@@ -1022,6 +1059,7 @@ export default function TonightScreen() {
             longestStreak={couple.longestStreak ?? 0}
             atRisk={streakState.atRisk}
             protectedNight={streakState.protectedDate !== null}
+            resting={streakState.restingDates.length > 0}
           />
         )}
 
@@ -1037,6 +1075,17 @@ export default function TonightScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  cameraBtn: {
+    position: 'absolute',
+    right: space.xl,
+    zIndex: 5,
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(14, 11, 20, 0.55)',
+  },
   scroll: { paddingHorizontal: space.xl },
 
   // ── Hero ──────────────────────────────────────────────────────────────────

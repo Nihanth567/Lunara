@@ -21,7 +21,7 @@ const MILESTONE_COPY: Record<number, { title: string; body: string }> = {
   },
   30: {
     title: 'A whole month',
-    body: 'Thirty nights of never missing each other. What a quiet, beautiful streak you’ve built.',
+    body: 'Thirty nights of turning up for each other, quiet ones included. What a lovely stretch.',
   },
   60: {
     title: 'Two months, quietly',

@@ -45,6 +45,10 @@ function RootLayoutNav() {
      */
     const route = (data: Record<string, unknown> | undefined) => {
       if (!data) return;
+      if (data.screen === 'drops') {
+        router.push('/drops' as never);
+        return;
+      }
       if (data.screen !== 'tonight' && data.screen !== 'reveal') return;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       router.push('/(app)/' as any);
@@ -93,6 +97,9 @@ function RootLayoutNav() {
       {/* Deep-link targets: the widget's lunara://tonight and the invite link's
           lunara://join/<code>. Both redirect rather than render. */}
       <Stack.Screen name="tonight" />
+      <Stack.Screen name="drops" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="drop" options={{ animation: 'fade', presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="know-me" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="join/[code]" />
     </Stack>
   );
