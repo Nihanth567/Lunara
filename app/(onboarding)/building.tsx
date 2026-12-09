@@ -87,7 +87,8 @@ export default function BuildingScreen() {
       router.replace('/(onboarding)/auth?after=trial' as never);
       return;
     }
-    router.push('/(modals)/paywall?gate=1&source=onboarding' as never);
+    // The paywall waits until the first lantern lights, on Tonight.
+    router.push('/(onboarding)/auth' as never);
   };
 
   const chips = planChips(answers, nightFeel);

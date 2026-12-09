@@ -14,13 +14,15 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { NightFoxArt, type FoxPalette } from './NightFoxArt';
+import type { FoxPalette } from './NightFoxArt';
+import { PixelSprite } from '@/components/PixelSprite';
+import { ART } from '@/lib/artManifest';
+import { foxStage } from '@/lib/foxStage';
 import { getMoonColor } from './MoonPhaseIndicator';
 import {
   companionAccessibilityLabel,
   companionLabel,
   companionSubtitle,
-  companionTier,
   type CompanionState,
 } from '@/lib/companion';
 import { palette as tokens } from '@/constants/colors';
@@ -266,6 +268,11 @@ interface Props {
    * `waiting`, which is the only state where the generic copy can be wrong.
    */
   label?: string;
+  /**
+   * Cumulative shared nights. Drives the growth stage, which never follows
+   * the streak, so a missed night cannot shrink the fox.
+   */
+  sharedNights?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -276,6 +283,7 @@ export function CoupleCompanion({
   showLabel = false,
   showSubtitle = false,
   label,
+  sharedNights,
   style,
 }: Props) {
   const visual = VISUALS[state];
@@ -355,12 +363,7 @@ export function CoupleCompanion({
   // Only the specks take the tier colour. Tinting the fur would recolour the
   // animal itself every fortnight, and once commissioned art lands there is no
   // fur here to tint anyway — the specks are drawn by the app over both.
-  const foxPalette: FoxPalette = visual.tinted
-    ? { ...visual.palette, marking: accent }
-    : visual.palette;
   const haloColor = visual.tinted ? accent : visual.halo;
-
-  const sparks = companionTier(streak) + visual.sparkBonus;
   const text = label ?? companionLabel(state, { streak });
   const big = size === 'hero' || size === 'lg';
 
@@ -397,18 +400,18 @@ export function CoupleCompanion({
             exiting={FadeOut.duration(duration.exit)}
             style={StyleSheet.absoluteFill}
           >
-            <NightFoxArt
-              state={state}
-              size={art}
-              palette={foxPalette}
-              sparks={sparks}
-              light={visual.light}
-              alertness={visual.alertness}
-              // Loops only where the fox is the subject and motion is wanted. At
-              // `sm`/`md` the animation is invisible and still costs a decode, and
-              // an animated file ignores the OS Reduce Motion switch on its own —
-              // so both conditions are enforced here rather than in the art.
-              animated={big && !reduceMotion}
+            <PixelSprite
+              grid={
+                ART.fox(
+                  foxStage(sharedNights ?? (state === 'nesting' ? 0 : 1)).id,
+                  state === 'sleeping' || state === 'resting' || state === 'nesting'
+                    ? 'nap'
+                    : state === 'glowing' || state === 'ready' || state === 'streaklit'
+                      ? 'glow'
+                      : 'idle',
+                ) ?? []
+              }
+              scale={Math.max(2, Math.round(art / 32))}
             />
           </Animated.View>
         </LayoutAnimationConfig>

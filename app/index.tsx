@@ -11,10 +11,9 @@ import { onboardingResume, resolveGate } from '@/lib/accessGate';
  *
  * ─── This screen is now the front door to a paid product ─────────────────────
  *
- * Lunara used to route straight into the app once this device had finished
- * onboarding once. There is no free full product any more: a couple with no
- * active subscription and no running trial does not reach the ritual, they
- * reach the paywall.
+ * The nightly ritual is free. Premium widens the loft; it is not the front
+ * door. This screen still waits while entitlement is unknown so a subscriber
+ * is not briefly treated as free, then it opens the app either way.
  *
  * The decision itself lives in `lib/accessGate.ts` — pure, total and tested —
  * because it depends on two asynchronous signals that settle at different

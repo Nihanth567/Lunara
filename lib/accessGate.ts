@@ -116,11 +116,15 @@ export function resolveGate({
    */
   if (!purchasesConfigurable && isDev) return 'app';
 
-  // The server says no. Before believing it, make sure the device has been
-  // asked — this is the restore case and the just-purchased case.
+  /**
+   * The nightly ritual, the fox, and memories are free. Premium is a wider
+   * loft, not the door. Wait until the store has been asked so a subscriber
+   * is not briefly treated as free, then let everyone in. The paywall is
+   * offered after the first lantern, not as this gate.
+   */
+  if (!purchasesConfigurable) return 'app';
   if (!purchasesReady) return 'loading';
-
-  return 'paywall';
+  return 'app';
 }
 
 /**

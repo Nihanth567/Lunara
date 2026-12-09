@@ -209,3 +209,49 @@ export function purchaseGate(input: { canPurchase: boolean }): { enabled: boolea
 export function fallbackTrialDays(): number {
   return DEFAULT_TRIAL_DAYS;
 }
+
+export interface PaywallExperiment {
+  variant: PaywallVariant;
+  /** Label for analytics. The trial the button shows still comes from the store. */
+  trialArm: 7 | 14 | null;
+  /** Label for analytics. The billed price still comes from the store. */
+  priceArm: '29.99' | '39.99' | null;
+  /** The $19.99 first-year offer after Not now. Off hides it even if the product exists. */
+  declineOffer: boolean;
+}
+
+function armTrial(value: unknown): 7 | 14 | null {
+  if (value === 7 || value === '7' || value === '7-day') return 7;
+  if (value === 14 || value === '14' || value === '14-day') return 14;
+  return null;
+}
+
+function armPrice(value: unknown): '29.99' | '39.99' | null {
+  if (value === '29.99' || value === 29.99) return '29.99';
+  if (value === '39.99' || value === 39.99) return '39.99';
+  return null;
+}
+
+/**
+ * Layout plus the three planned experiments. Each one is a different
+ * RevenueCat offering (different intro offer or price in the stores). Metadata
+ * only names which arm this offering is, so results can be read without a
+ * new build. The numbers on screen still come from the store.
+ */
+export function resolvePaywallExperiment(input: {
+  offeringMetadata?: Record<string, unknown> | null;
+  remoteFlag?: string | null;
+}): PaywallExperiment {
+  const meta = input.offeringMetadata ?? {};
+  const decline = meta.decline_offer ?? meta.declineOffer;
+  return {
+    variant: resolvePaywallVariant(input),
+    trialArm: armTrial(meta.trial_arm ?? meta.trialArm),
+    priceArm: armPrice(meta.price_arm ?? meta.priceArm),
+    declineOffer: decline !== 'off' && decline !== false && decline !== '0',
+  };
+}
+
+export function isDeclinePackage(identifier: string): boolean {
+  return /decline|welcome|first_year|first-year/i.test(identifier);
+}

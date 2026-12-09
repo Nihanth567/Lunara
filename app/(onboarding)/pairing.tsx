@@ -10,6 +10,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
@@ -207,6 +208,7 @@ export default function PairingScreen() {
     // must not be reported as one — retrying the join would now genuinely fail,
     // because this person already fills the couple.
     haptic.success();
+    await AsyncStorage.setItem('lunara_joined_as_invitee_v1', '1');
     await clearPendingInvite().catch(() => {});
     await enterApp();
     setLoading(false);

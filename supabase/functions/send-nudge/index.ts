@@ -28,7 +28,7 @@ interface NudgePayload {
    * cannot land on a lock screen. Keep the sentences in step with
    * `dropPushBody` in lib/drops.ts.
    */
-  kind?: 'nudge' | 'photo' | 'note' | 'hug';
+  kind?: 'nudge' | 'photo' | 'note' | 'hug' | 'promise';
 }
 
 function pushCopy(kind: NudgePayload['kind']): { title: string; body: string; screen: string; type: string } {
@@ -39,6 +39,13 @@ function pushCopy(kind: NudgePayload['kind']): { title: string; body: string; sc
       return { title: 'Lunara', body: 'Your partner left you a note.', screen: 'drops', type: 'drop' };
     case 'hug':
       return { title: 'Lunara', body: 'Your partner sent you a hug.', screen: 'drops', type: 'drop' };
+    case 'promise':
+      return {
+        title: 'Lunara',
+        body: 'The fox is by the door, whenever you like.',
+        screen: 'promises',
+        type: 'promise',
+      };
     default:
       return {
         title: 'Lunara',

@@ -59,6 +59,18 @@ export const haptic = {
   /** A hold-to-send beginning. The success buzz waits until the send lands. */
   holdStart: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
 
+  /** A lantern lighting. Success is separate, when the third one catches. */
+  lantern: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
+
+  /** Petting the fox. Soft, and safe to repeat slowly. */
+  pet: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)),
+
+  /** The morning postcard opening. */
+  postcard: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)),
+
+  /** Spending embers in the Moon Market. */
+  market: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
+
   /** The mic closing. `success()` follows separately once the take is saved. */
   recordStop: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
 

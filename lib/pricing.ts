@@ -24,7 +24,7 @@ export const WEEKS_PER_YEAR = 52;
  * The paywall still prefers `introPrice` over this the moment the store
  * reports a length.
  */
-export const DEFAULT_TRIAL_DAYS = 14;
+export const DEFAULT_TRIAL_DAYS = 7;
 
 /**
  * A free trial's length in days, for the lede ("Free for 21 days") and for

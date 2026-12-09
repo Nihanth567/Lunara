@@ -6,7 +6,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, Camera } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
@@ -17,6 +17,8 @@ import { SpringPressable } from '@/components/SpringPressable';
 import { LunaraButton } from '@/components/LunaraButton';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useApp } from '@/context/AppContext';
+import { supabase } from '@/lib/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { askWithReason } from '@/lib/permissions';
 import { DROP_CAPTION_MAX } from '@/lib/drops';
 import { haptic } from '@/lib/haptics';
@@ -31,7 +33,8 @@ import { type as text } from '@/constants/typography';
 export default function DropCaptureScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { sendDrop } = useApp();
+  const { promise } = useLocalSearchParams<{ promise?: string }>();
+  const { sendDrop, couple, user } = useApp();
   const cameraRef = useRef<CameraView>(null);
   const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [ready, setReady] = useState(false);
@@ -94,9 +97,29 @@ export default function DropCaptureScreen() {
     if (sending) return;
     setSending(true);
     try {
-      if (noteMode) await sendDrop({ kind: 'note', caption });
-      else if (photo) await sendDrop({ kind: 'photo', caption, localUri: photo });
-      else return;
+      const sent = noteMode
+        ? await sendDrop({ kind: 'note', caption })
+        : photo
+          ? await sendDrop({ kind: 'photo', caption, localUri: photo })
+          : null;
+      if (!sent) return;
+      if (promise && sent.kind === 'photo' && couple?.isDemoMode) {
+        const key = `lunara_promises:${couple.id}`;
+        const raw = await AsyncStorage.getItem(key);
+        const list = raw ? JSON.parse(raw) : [];
+        const next = list.map((row: { id: string; proofs?: string[]; completed?: boolean }) => {
+          if (row.id !== promise) return row;
+          const proofs = Array.from(new Set([...(row.proofs ?? []), user?.id ?? 'me']));
+          return { ...row, proofs, completed: proofs.length >= 2 };
+        });
+        await AsyncStorage.setItem(key, JSON.stringify(next));
+      }
+      if (promise && sent.kind === 'photo' && couple && !couple.isDemoMode) {
+        const { data, error } = await supabase.rpc('prove_promise', { p_promise: promise, p_drop: sent.id });
+        if (error) throw new Error(error.message);
+        const complete = Boolean(data && typeof data === 'object' && 'complete' in data && (data as { complete?: boolean }).complete);
+        if (complete) haptic.success();
+      }
       haptic.success();
       router.back();
     } catch (error) {

@@ -18,7 +18,7 @@
     "submit:ios": "eas submit --platform ios",
     "test:streak": "node --test lib/streak.test.ts",
     "test:companion": "node --test lib/companion.test.ts",
-    "test": "node --test lib/streak.test.ts lib/streakFreeze.test.ts lib/companion.test.ts lib/accessGate.test.ts lib/togetherPoints.test.ts lib/dailyPrompts.test.ts lib/weeklyRecap.test.ts lib/nudge.test.ts lib/pricing.test.ts lib/onboardingQuiz.test.ts lib/paywall.test.ts lib/drops.test.ts lib/knowMe.test.ts lib/anniversary.test.ts",
+    "test": "node --test lib/streak.test.ts lib/streakFreeze.test.ts lib/companion.test.ts lib/accessGate.test.ts lib/togetherPoints.test.ts lib/dailyPrompts.test.ts lib/weeklyRecap.test.ts lib/nudge.test.ts lib/pricing.test.ts lib/onboardingQuiz.test.ts lib/paywall.test.ts lib/drops.test.ts lib/knowMe.test.ts lib/anniversary.test.ts lib/loft.test.ts lib/promises.test.ts",
     "test:gate": "node --test lib/accessGate.test.ts",
     "test:points": "node --test lib/togetherPoints.test.ts",
     "test:prompts": "node --test lib/dailyPrompts.test.ts",
@@ -30,6 +30,7 @@
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.0",
     "@expo-google-fonts/nunito": "^0.4.2",
+    "@expo-google-fonts/press-start-2p": "^0.4.1",
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^16.1.4",

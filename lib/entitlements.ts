@@ -55,28 +55,28 @@ export interface PremiumFeature {
 
 export const PREMIUM_FEATURES: PremiumFeature[] = [
   {
-    icon: 'moon-outline',
-    text: 'A private nightly ritual, and the reveal you open together',
-    short: 'your nightly ritual',
-    gate: 'app/index.tsx — requireEntitlement gate',
+    icon: 'images-outline',
+    text: 'Unlimited photos and notes — three a week stay free',
+    short: 'unlimited drops',
+    gate: 'lib/economy.ts canSendWeeklyDrop',
   },
   {
-    icon: 'infinite-outline',
-    text: 'Every night you have kept — with voice notes, and your fox',
-    short: 'your whole archive',
-    gate: 'app/index.tsx gate; app/(app)/history.tsx backstop',
+    icon: 'grid-outline',
+    text: 'Every decor slot in the loft, and the extra cosmetic line',
+    short: 'more decor',
+    gate: 'lib/economy.ts decorSlotCount',
   },
   {
-    icon: 'flame-outline',
-    text: 'A streak that belongs to both of you, not to whoever paid',
-    short: 'your shared streak',
+    icon: 'mail-outline',
+    text: 'Postcard extras and more question decks',
+    short: 'postcard extras',
+    gate: 'app/(modals)/paywall.tsx',
+  },
+  {
+    icon: 'people-outline',
+    text: 'One plan covers both of you',
+    short: 'both of you',
     gate: 'context/AppContext — couple.isSubscribed is bool_or across members',
-  },
-  {
-    icon: 'leaf-outline',
-    text: 'Gentle Grow tips, once you’ve both opened the night',
-    short: 'Grow tips',
-    gate: 'app/index.tsx gate; lib/nudge.ts shows them only after the reveal',
   },
 ];
 

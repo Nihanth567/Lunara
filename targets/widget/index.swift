@@ -11,8 +11,8 @@ private let appGroup = "group.com.lunara.app.widget"
 // Mirrors `constants/colors.ts`. These are hand-transcribed because a Swift
 // extension cannot import the TS token file — so when the palette moves, this
 // block moves with it, and the hex in each comment is what to diff against.
-private let backgroundTop = Color(red: 0.055, green: 0.043, blue: 0.078)     // ink[0]      #0E0B14
-private let backgroundBottom = Color(red: 0.165, green: 0.110, blue: 0.173)  // warm floor  #2A1C2C
+private let backgroundTop = Color(red: 0.086, green: 0.075, blue: 0.227)     // night       #16133A
+private let backgroundBottom = Color(red: 0.165, green: 0.145, blue: 0.400)  // dusk        #2A2566
 private let textPrimary = Color(red: 0.969, green: 0.945, blue: 0.910)       // content[0]  #F7F1E8
 private let textMuted = Color(red: 0.604, green: 0.565, blue: 0.518)         // content[2]  #9A9084
 private let mint = Color(red: 0.490, green: 0.871, blue: 0.710)              // success     #7DDEB5

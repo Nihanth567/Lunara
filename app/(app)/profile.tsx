@@ -26,6 +26,7 @@ import { MoonPhaseIndicator } from '@/components/MoonPhaseIndicator';
 import { DateNightSection } from '@/components/DateNightSection';
 import { useAnniversary } from '@/hooks/useAnniversary';
 import { deletionKeepsBilling } from '@/lib/billingCopy';
+import { supabase } from '@/lib/supabase';
 import { SpringPressable } from '@/components/SpringPressable';
 import { useApp } from '@/context/AppContext';
 import { isPro, premiumSummary } from '@/lib/entitlements';
@@ -205,7 +206,7 @@ function TimePickerModal({
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, couple, entries, keepsakes, ritualDate, signOut, deleteAccount, exitDemoMode, notificationSettings, setNotificationSettings } = useApp();
+  const { user, couple, entries, keepsakes, ritualDate, signOut, deleteAccount, exitDemoMode, refreshSharedState, notificationSettings, setNotificationSettings } = useApp();
   const [timePickerVisible, setTimePickerVisible] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -689,6 +690,40 @@ export default function ProfileScreen() {
 
          <Animated.View style={styles.settingsSection}>
           <View style={styles.settingsGroup}>
+            {couple && !couple.isDemoMode ? (
+              <SettingsRow
+                icon="people-outline"
+                label="Leave this couple"
+                destructive
+                onPress={() => {
+                  Alert.alert(
+                    'Leave this couple?',
+                    'Your nights stay on this account. If you pay for Lunara+, you keep it, and a new partner can be covered after 7 days. If your partner was covered by you, they lose premium now. Nothing the fox has grown is deleted from your side.',
+                    [
+                      { text: 'Stay', style: 'cancel' },
+                      {
+                        text: 'Leave',
+                        style: 'destructive',
+                        onPress: () => {
+                          void (async () => {
+                            try {
+                              const { error } = await supabase.rpc('unpair_couple');
+                              if (error) throw new Error(error.message);
+                              await refreshSharedState();
+                              haptic.success();
+                              router.replace('/(onboarding)/pairing' as never);
+                            } catch (error) {
+                              haptic.error();
+                              Alert.alert('Couldn’t leave', error instanceof Error ? error.message : 'Try again.');
+                            }
+                          })();
+                        },
+                      },
+                    ],
+                  );
+                }}
+              />
+            ) : null}
             <SettingsRow
               icon="log-out-outline"
               label="Sign out"

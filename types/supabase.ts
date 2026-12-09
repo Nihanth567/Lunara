@@ -384,6 +384,111 @@ export type Database = {
         }
         Relationships: []
       }
+      loft_state: {
+        Row: {
+          couple_id: string
+          decor: Json
+          embers: number
+          fox_name: string
+          glow_bonus: number
+          updated_at: string
+        }
+        Insert: {
+          couple_id: string
+          decor?: Json
+          embers?: number
+          fox_name?: string
+          glow_bonus?: number
+          updated_at?: string
+        }
+        Update: {
+          couple_id?: string
+          decor?: Json
+          embers?: number
+          fox_name?: string
+          glow_bonus?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      promises: {
+        Row: {
+          completed_at: string | null
+          couple_id: string
+          created_at: string
+          created_by: string
+          id: string
+          schedule: string
+          title: string
+        }
+        Insert: {
+          completed_at?: string | null
+          couple_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          schedule?: string
+          title: string
+        }
+        Update: {
+          completed_at?: string | null
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          schedule?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      promise_proofs: {
+        Row: {
+          created_at: string
+          drop_id: string | null
+          promise_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          drop_id?: string | null
+          promise_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          drop_id?: string | null
+          promise_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      postcards: {
+        Row: {
+          couple_id: string
+          created_at: string
+          date: string
+          keepsake: string
+          line: string
+          saved_by: string
+        }
+        Insert: {
+          couple_id: string
+          created_at?: string
+          date: string
+          keepsake?: string
+          line: string
+          saved_by: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          date?: string
+          keepsake?: string
+          line?: string
+          saved_by?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -443,6 +548,22 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      purchase_decor: {
+        Args: { p_item_id: string; p_slot: string }
+        Returns: number
+      }
+      unpair_couple: {
+        Args: Record<string, never>
+        Returns: undefined
+      }
+      create_promise: {
+        Args: { p_title: string; p_schedule?: string }
+        Returns: string
+      }
+      prove_promise: {
+        Args: { p_promise: string; p_drop: string }
+        Returns: Json
       }
     }
     Enums: {

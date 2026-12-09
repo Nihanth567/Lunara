@@ -62,6 +62,7 @@ import {
 import { readDropBytes, removeDropPhoto, uploadDropPhoto } from '@/lib/dropMedia';
 import { writeSharedWidgetImage } from '@/lib/widgetImage';
 import { freezesRemaining } from '@/lib/streakFreeze';
+import { canSendWeeklyDrop, emberCreditsForSubmit, weeklyDropCount } from '@/lib/economy';
 
 /** What a signed-in account already has on the server. */
 export interface RemoteAccountState {
@@ -538,7 +539,7 @@ interface AppContextType {
    */
   drops: DropRecord[];
   /** A photo, a short note, or a hug. Throws with a sentence when it cannot. */
-  sendDrop: (input: { kind: DropKind; caption?: string; localUri?: string }) => Promise<void>;
+  sendDrop: (input: { kind: DropKind; caption?: string; localUri?: string }) => Promise<DropRecord>;
   deleteDrop: (id: string) => Promise<void>;
   freezeDates: string[];
   /** Rest one missed night. Throws when both rests this month are used. */
@@ -1957,7 +1958,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await persistDemoEntries(entries.some((e) => e.date === today)
         ? entries.map((e) => (e.date === today ? next : e))
         : [...entries, next]);
-      // Streak is derived from entries by the effect below — no manual bump needed.
+      if (couple && user) {
+        const raw = await AsyncStorage.getItem(`lunara_ember_keys:${couple.id}`);
+        const existing: string[] = raw ? JSON.parse(raw) : [];
+        const credits = emberCreditsForSubmit({
+          coupleId: couple.id,
+          date: today,
+          userId: user.id,
+          partnerSubmitted: Boolean(next.partnerSubmitted),
+          existingKeys: existing,
+        });
+        if (credits.length) {
+          const balRaw = await AsyncStorage.getItem(`lunara_embers:${couple.id}`);
+          const balance = (balRaw ? Number(balRaw) : 0) + credits.reduce((sum, credit) => sum + credit.amount, 0);
+          await AsyncStorage.multiSet([
+            [`lunara_embers:${couple.id}`, String(balance)],
+            [`lunara_ember_keys:${couple.id}`, JSON.stringify([...existing, ...credits.map((credit) => credit.key)])],
+          ]);
+        }
+      }
     } else {
       if (!session) throw new NotSignedInError();
       if (!couple) throw new Error('Connect with your partner before saving a night.');
@@ -1979,7 +1998,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     // Your half is in — nothing about tonight should nag you again.
     await cancelStreakProtection();
-  }, [ritualDate, couple, entries, isDemo, notificationSettings, persistDemoEntries, refreshEntries, session]);
+  }, [ritualDate, couple, entries, isDemo, notificationSettings, persistDemoEntries, refreshEntries, session, user]);
 
   const revealTodayEntry = useCallback(async () => {
     const today = ritualDate;
@@ -2254,6 +2273,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    */
   const sendDrop = useCallback(async (input: { kind: DropKind; caption?: string; localUri?: string }) => {
     if (!couple || !user) throw new Error('Pair with your partner first.');
+    const weekly = canSendWeeklyDrop({
+      kind: input.kind,
+      sentThisWeek: weeklyDropCount(drops, user.id, ritualDate),
+      isPremium: couple.isSubscribed,
+    });
+    if (!weekly.ok) throw new Error(weekly.reason);
     if (!canSendDrop(dropsSentOn(drops, user.id, ritualDate))) {
       throw new Error(dropRateLimitCopy());
     }
@@ -2288,7 +2313,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const next = [record, ...drops];
       await AsyncStorage.setItem(demoDropsKey(couple.id), JSON.stringify(next));
       setDrops(next);
-      return;
+      return record;
     }
     const { error } = await supabase.from('drops').insert({
       id,
@@ -2308,6 +2333,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .catch(() => {});
     }
     await refreshDrops();
+    return record;
   }, [couple, drops, refreshDrops, ritualDate, user]);
 
   const deleteDrop = useCallback(async (id: string) => {

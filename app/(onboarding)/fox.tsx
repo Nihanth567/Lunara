@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TextInput } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
@@ -36,6 +37,7 @@ export default function FoxScreen() {
   const router = useRouter();
   const { nightFeel, setNightFeel } = useOnboardingFunnel();
   const [lit, setLit] = useState(false);
+  const [foxName, setFoxName] = useState('');
 
   return (
     <OnboardingFrame
@@ -43,7 +45,11 @@ export default function FoxScreen() {
       footer={
         <LunaraButton
           title="Continue"
-          onPress={() => router.push('/(onboarding)/building' as never)}
+          onPress={() => {
+            const name = foxName.trim();
+            if (name) void AsyncStorage.setItem('lunara_fox_name_v1', name.slice(0, 24));
+            router.push('/(onboarding)/building' as never);
+          }}
         />
       }
     >
@@ -61,9 +67,17 @@ export default function FoxScreen() {
         </Text>
       </View>
 
-      <OnboardingHeading
-        title="Meet your night fox"
-        body="It belongs to both of you, and it glows when both of you show up."
+        <OnboardingHeading
+        title="Name the egg"
+        body="It belongs to both of you. It hatches after your first night together, and it never shrinks if you miss one."
+      />
+      <TextInput
+        value={foxName}
+        onChangeText={setFoxName}
+        placeholder="A name, if you want one"
+        placeholderTextColor={palette.content[2]}
+        style={styles.name}
+        maxLength={24}
       />
 
       <Animated.View entering={FadeIn.duration(duration.base)} style={styles.question}>
@@ -93,6 +107,13 @@ const styles = StyleSheet.create({
   // hard horizontal line just under the progress bar.
   hero: { alignItems: 'center', gap: space.sm, paddingTop: space.xxxl + space.xl },
   hint: { ...text.callout, color: palette.content[2], textAlign: 'center' },
+  name: {
+    ...text.body,
+    color: palette.content[0],
+    backgroundColor: palette.ink[2],
+    borderRadius: 16,
+    padding: 14,
+  },
   question: { gap: space.md },
   questionTitle: { ...text.heading, color: palette.content[0] },
   choices: { gap: space.sm },

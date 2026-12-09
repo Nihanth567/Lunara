@@ -4,6 +4,7 @@ import { DEFAULT_TRIAL_DAYS } from './pricing.ts';
 import {
   cancelWhere,
   defaultPlanType,
+  isDeclinePackage,
   parsePaywallVariant,
   paywallCta,
   paywallSteps,
@@ -11,6 +12,7 @@ import {
   planSortKey,
   purchaseGate,
   renewalDisclosure,
+  resolvePaywallExperiment,
   resolvePaywallVariant,
   trialTimeline,
   type PaywallVariant,
@@ -126,13 +128,15 @@ test('each variant, trial, platform, and pairing combination stays honest', () =
   }
 });
 
-test('terms follow the store when it answers, and otherwise say 14 days', () => {
-  assert.equal(DEFAULT_TRIAL_DAYS, 14);
+test('terms follow the store when it answers, and otherwise say 7 days', () => {
+  assert.equal(DEFAULT_TRIAL_DAYS, 7);
   const fallback = subscriptionTerms();
-  assert.match(fallback, /14-day/);
+  assert.match(fallback, /7-day/);
   assert.match(fallback, /\$2\.99/);
-  assert.match(fallback, /\$48/);
+  assert.match(fallback, /\$29\.99/);
+  assert.match(fallback, /both/);
   assert.doesNotMatch(fallback, /21-day/);
+  assert.doesNotMatch(fallback, /\$48/);
   assert.match(fallback, /Apple ID or Google Play/);
   const fromStore = subscriptionTerms({
     weeklyPrice: '€3.49',
@@ -145,6 +149,19 @@ test('terms follow the store when it answers, and otherwise say 14 days', () => 
   assert.match(deletionKeepsBilling('ios'), /App Store or Google Play/);
   assert.match(deletionKeepsBilling('android'), /App Store or Google Play/);
   assert.doesNotMatch(deletionKeepsBilling('ios'), /Apple ID subscription/);
+});
+
+test('experiment metadata names trial length, price, and the decline offer', () => {
+  const experiment = resolvePaywallExperiment({
+    offeringMetadata: { paywall_variant: 'simple', trial_arm: '14', price_arm: '39.99', decline_offer: 'off' },
+  });
+  assert.equal(experiment.variant, 'simple');
+  assert.equal(experiment.trialArm, 14);
+  assert.equal(experiment.priceArm, '39.99');
+  assert.equal(experiment.declineOffer, false);
+  assert.equal(resolvePaywallExperiment({}).declineOffer, true);
+  assert.equal(isDeclinePackage('lunara_premium_yearly_first_year'), true);
+  assert.equal(isDeclinePackage('lunara_premium_yearly'), false);
 });
 
 test('a timeline is not invented when the store offers no trial', () => {

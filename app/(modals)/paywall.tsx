@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Alert, ScrollView, Linking, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +28,8 @@ import {
   planCard,
   purchaseGate,
   renewalDisclosure,
+  isDeclinePackage,
+  resolvePaywallExperiment,
   resolvePaywallVariant,
   trialTimeline,
   type PaywallStep,
@@ -103,6 +106,12 @@ export default function PaywallScreen() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [purchasing, setPurchasing] = useState(false);
+  const [declineOffer, setDeclineOffer] = useState(true);
+  const [declineOpen, setDeclineOpen] = useState(false);
+
+  const declinePkg = packages.find(
+    (pkg) => isDeclinePackage(pkg.identifier) || isDeclinePackage(pkg.product.identifier),
+  );
 
   const dismiss = () => {
     if (isGate) {
@@ -110,6 +119,19 @@ export default function PaywallScreen() {
       return;
     }
     router.back();
+  };
+
+  const notNow = async () => {
+    if (declineOffer && declinePkg && !declineOpen) {
+      const seen = await AsyncStorage.getItem('lunara_decline_offer_v1');
+      if (!seen) {
+        await AsyncStorage.setItem('lunara_decline_offer_v1', '1');
+        setSelected(declinePkg);
+        setDeclineOpen(true);
+        return;
+      }
+    }
+    dismiss();
   };
 
   const afterUnlock = () => {
@@ -130,12 +152,12 @@ export default function PaywallScreen() {
       const available = offering?.availablePackages ?? [];
       setPackages(available);
       setSelected(defaultPackage(available));
-      setVariant(
-        resolvePaywallVariant({
-          offeringMetadata: offering?.metadata ?? null,
-          remoteFlag: process.env.EXPO_PUBLIC_PAYWALL_VARIANT ?? null,
-        }),
-      );
+      const experiment = resolvePaywallExperiment({
+        offeringMetadata: offering?.metadata ?? null,
+        remoteFlag: process.env.EXPO_PUBLIC_PAYWALL_VARIANT ?? null,
+      });
+      setVariant(experiment.variant);
+      setDeclineOffer(experiment.declineOffer);
       if (orderPackages(available).length === 0 && !__DEV__) setLoadFailed(true);
     } catch {
       setLoadFailed(true);
@@ -429,13 +451,20 @@ export default function PaywallScreen() {
               <Text style={styles.freeText}>Back</Text>
             </SpringPressable>
           )}
+          {declineOpen && declinePkg ? (
+            <View style={styles.packageOption}>
+              <Text style={styles.packageTitle}>First year, if you’d rather</Text>
+              <Text style={styles.billed}>{declinePkg.product.priceString} for the first year</Text>
+              <Text style={styles.detail}>Pay up front. One plan covers both of you. Then it renews at the regular yearly price.</Text>
+            </View>
+          ) : null}
           {fromOnboarding ? (
             <SpringPressable feedback="highlight" haptic="none" onPress={() => router.push('/(onboarding)/auth' as never)} disabled={purchasing} style={styles.freeBtn}>
               <Text style={styles.freeText}>Already have an account? Sign in</Text>
             </SpringPressable>
           ) : !isGate ? (
-            <SpringPressable onPress={dismiss} disabled={purchasing} feedback="highlight" haptic="none" style={styles.freeBtn}>
-              <Text style={styles.freeText}>Not now</Text>
+            <SpringPressable onPress={() => void notNow()} disabled={purchasing} feedback="highlight" haptic="none" style={styles.freeBtn}>
+              <Text style={styles.freeText}>{declineOpen ? 'No thanks' : 'Not now'}</Text>
             </SpringPressable>
           ) : (
             <SpringPressable
