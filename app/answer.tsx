@@ -5,6 +5,7 @@ import { CameraView, Camera } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { maxFontScale, type } from '@/constants/type';
 import { kindColor, radius, space, useTheme } from '@/constants/theme';
+import { FoxClip } from '@/components/fox/FoxClip';
 import { PrimaryButton, TextButton } from '@/components/ui/Chrome';
 import { SpringPressable } from '@/components/SpringPressable';
 import { VoiceNoteRecorder } from '@/components/VoiceNoteRecorder';
@@ -168,6 +169,9 @@ export default function AnswerSheet() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
+      <View style={styles.fox}>
+        <FoxClip pose="curious" height={160} />
+      </View>
       <Text style={[type.eyebrow, { color: kind.text }]}>{kind.label}</Text>
       <Text style={[type.words, { color: colors.text, marginTop: space.s2 }]} maxFontSizeMultiplier={maxFontScale}>
         {tonight.prompt.text}
@@ -223,6 +227,7 @@ export default function AnswerSheet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: space.s5, paddingTop: space.s8, gap: space.s4 },
+  fox: { borderRadius: 28, overflow: 'hidden', backgroundColor: '#2A1043' },
   input: {
     minHeight: 120,
     borderRadius: radius.input,

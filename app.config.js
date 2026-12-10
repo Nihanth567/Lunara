@@ -36,6 +36,7 @@ module.exports = ({ config }) => {
   if (scheme) {
     plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: scheme }]);
   }
+  if (!plugins.includes('expo-video')) plugins.push('expo-video');
 
   return { ...config, plugins };
 };

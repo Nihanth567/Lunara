@@ -35,7 +35,7 @@ export default function InviteScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <Text style={[type.title1, { color: colors.text }]}>Bring your person in.</Text>
+      <Text style={[type.title1, { color: colors.text }]}>Share your invite code.</Text>
       <Text style={[type.body, { color: colors.text2 }]}>{me} saved you a spot in Lunara.</Text>
       {code ? <Text style={[type.display, { color: colors.text }]}>{code}</Text> : null}
       <PrimaryButton

@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Alert, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { maxFontScale, maxFontScaleDisplay, type } from '@/constants/type';
-import { kindColor, partnerColor, space, useTheme } from '@/constants/theme';
+import { hero, kindColor, partnerColor, space, useTheme } from '@/constants/theme';
 import { bonusKinds, type QuestionKind } from '@/lib/questions';
-import { CoveScene } from '@/components/cove/CoveScene';
+import { FoxClip } from '@/components/fox/FoxClip';
+import { Starlight } from '@/components/Starlight';
 import { Paper, PrimaryButton, TextButton } from '@/components/ui/Chrome';
 import { SpringPressable } from '@/components/SpringPressable';
 import { haptic } from '@/lib/haptics';
@@ -21,14 +22,6 @@ import { weekDots } from '@/lib/stones';
 import { useApp } from '@/context/AppContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-function clockBand(): 0 | 1 | 2 | 3 {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 8) return 0;
-  if (hour >= 8 && hour < 17) return 1;
-  if (hour >= 17 && hour < 20) return 2;
-  return 3;
-}
-
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export default function TonightScreen() {
@@ -41,6 +34,7 @@ export default function TonightScreen() {
   const [colorName, setColorName] = useState('coral');
   const [holding, setHolding] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
+  const [revealHold, setRevealHold] = useState(false);
 
   React.useEffect(() => {
     void AsyncStorage.getItem('lunara_color_v1').then((value) => {
@@ -48,9 +42,7 @@ export default function TonightScreen() {
     });
   }, []);
 
-  const mine = partnerColor(colorName);
-  const theirs = partnerColor(colorName === 'sea' ? 'coral' : 'sea');
-  const kind = kindColor[tonight.kind];
+  const theirs = partnerColor(colorName === 'plum' ? 'coral' : 'plum');
   const dots = weekDots(
     app.entries.filter((entry) => entry.submitted && entry.partnerSubmitted).map((entry) => entry.date),
     app.ritualDate,
@@ -66,8 +58,7 @@ export default function TonightScreen() {
     custom: null,
     bank: tonight.prompt.text,
   }).promptToWrite;
-  const meState = tonight.state.id === 'opened' ? 2 : tonight.state.id === 'sealed' || tonight.state.id === 'ready' ? 1 : 0;
-  const partnerState = !tonight.paired ? 0 : tonight.state.id === 'opened' ? 3 : tonight.state.id === 'partner_first' || tonight.state.id === 'ready' ? 2 : 1;
+  const pose = revealHold || tonight.state.id === 'opened' ? 'reunion' : tonight.state.id === 'quiet_morning' ? 'sleepy' : 'idle';
 
   const confirmSwap = () => {
     Alert.alert(
@@ -97,23 +88,22 @@ export default function TonightScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Text style={[type.footnote, { color: colors.text2 }]} maxFontSizeMultiplier={maxFontScale}>{nightLabel}</Text>
-        <Text style={[type.footnote, { color: theirs.night }]} maxFontSizeMultiplier={maxFontScale}>{tonight.partnerName}</Text>
+      <View style={styles.hero}>
+        <Starlight live count={4} />
+        <FoxClip pose={pose} height={280} />
+        <View style={styles.heroCopy}>
+          <Text style={[type.eyebrow, { color: hero.ink2 }]} maxFontSizeMultiplier={maxFontScale}>{nightLabel}</Text>
+          <Text style={[type.question, { color: hero.ink, marginTop: space.s2 }]} maxFontSizeMultiplier={maxFontScaleDisplay}>
+            {launch.custom?.text || tonight.prompt.text}
+          </Text>
+          {launch.custom ? (
+            <Text style={[type.footnote, { color: hero.ink2, marginTop: space.s2 }]}>Asked by {launch.custom.authorName}</Text>
+          ) : null}
+          <Text style={[type.callout, { color: hero.ink2, marginTop: space.s3 }]} maxFontSizeMultiplier={maxFontScale}>
+            {tonight.state.status(tonight.partnerName)}
+          </Text>
+        </View>
       </View>
-      <CoveScene
-        me={meState}
-        partner={partnerState}
-        timeOfDay={clockBand()}
-        meColor={mine.night}
-        partnerColor={theirs.night}
-        reveal={tonight.state.id === 'opened' || tonight.state.id === 'ready'}
-        hold={holding}
-        asleep={tonight.state.id === 'quiet_morning'}
-        placed={market.ownedIds}
-        accent={colors.accent}
-        mood={launch.mood?.mood ?? null}
-      />
       {market.notice ? (
         <SpringPressable onPress={() => void market.dismissNotice()} feedback="highlight" style={{ paddingHorizontal: space.s5, paddingTop: space.s2 }}>
           <Text style={[type.callout, { color: colors.text2 }]}>{market.notice}</Text>
@@ -138,17 +128,10 @@ export default function TonightScreen() {
         {tonight.nights} nights together
       </Text>
       <Paper>
-        <Text style={[type.eyebrow, { color: kind.text }]} maxFontSizeMultiplier={maxFontScale}>{kind.label}</Text>
-        <Text style={[type.question, { color: colors.text, marginTop: space.s2 }]} maxFontSizeMultiplier={maxFontScaleDisplay}>
-          {launch.custom?.text || tonight.prompt.text}
-        </Text>
-        {launch.custom ? (
-          <Text style={[type.footnote, { color: colors.link, marginTop: space.s2 }]}>Asked by {launch.custom.authorName}</Text>
+        {revealHold ? (
+          <TextButton label="Skip" onPress={() => setRevealHold(false)} />
         ) : null}
-        <Text style={[type.callout, { color: colors.text2, marginTop: space.s3 }]} maxFontSizeMultiplier={maxFontScale}>
-          {tonight.state.status(tonight.partnerName)}
-        </Text>
-        {tonight.state.id === 'opened' ? (
+        {tonight.state.id === 'opened' && !revealHold ? (
           <View style={{ marginTop: space.s4, gap: space.s3 }}>
             <Text style={[type.footnote, { color: theirs.dayText }]}>{tonight.partnerName}</Text>
             <Text style={[type.words, { color: colors.text }]} maxFontSizeMultiplier={maxFontScale}>{tonight.theirs}</Text>
@@ -164,7 +147,7 @@ export default function TonightScreen() {
                     haptic.reply();
                     void app.updateTodayEntry({ myReaction: chip.value });
                   }}
-                  style={[styles.chip, { backgroundColor: tonight.myReply === chip.value ? colors.accent : colors.surface2 }]}
+                  style={[styles.chip, { backgroundColor: tonight.myReply === chip.value ? colors.surface2 : colors.bg, borderColor: colors.line, borderWidth: 1 }]}
                 >
                   <Text style={[type.callout, { color: colors.text }]}>{chip.label}</Text>
                 </SpringPressable>
@@ -190,7 +173,7 @@ export default function TonightScreen() {
                   void launch.saveMood(mood, launch.mood?.note ?? '');
                   updateWidgetMood(mood);
                 }}
-                style={[styles.chip, { backgroundColor: launch.mood?.mood === mood ? colors.accent : colors.surface2 }]}
+                style={[styles.chip, { backgroundColor: colors.surface2, borderColor: launch.mood?.mood === mood ? colors.accent : colors.line, borderWidth: launch.mood?.mood === mood ? 2 : 1 }]}
               >
                 <Text style={[type.callout, { color: colors.text }]}>{MOOD_LABELS[mood]}</Text>
               </SpringPressable>
@@ -218,6 +201,8 @@ export default function TonightScreen() {
               onPress={() => {
                 if (tonight.state.id === 'ready') {
                   haptic.paws();
+                  setRevealHold(true);
+                  setTimeout(() => setRevealHold(false), 1400);
                   void tonight.openTonight().then(() => haptic.success());
                   return;
                 }
@@ -277,12 +262,14 @@ export default function TonightScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: space.s10 },
-  header: {
-    paddingTop: 56,
-    paddingHorizontal: space.s5,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  hero: {
+    marginTop: 12,
+    marginHorizontal: 16,
+    borderRadius: 34,
+    overflow: 'hidden',
+    backgroundColor: hero.gradient[2],
   },
+  heroCopy: { padding: 20, paddingTop: 8 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: space.s3 },
   dot: { width: 8, height: 8, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 },

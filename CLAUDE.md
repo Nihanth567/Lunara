@@ -8,16 +8,16 @@ Tonight, Memories, Us. The nightly question, photos, holds, and every memory are
 
 ## Design
 
-Tokens live in `constants/theme.ts` (light and dark) and type in `constants/type.ts` (Fraunces for kept words, the system font for everything else). Components do not use hex literals. One primary button per screen. Every pressable uses the press scale in `lib/motion.ts` and a haptic from `lib/haptics.ts`. Reduce Motion cross-fades instead of moving, and the cove draws a still frame.
+Tokens live in `constants/theme.ts`, taken from `design/royal-purple/tokens.ts` (light and dark). Type is Alegreya and Alegreya Sans in `constants/type.ts`. Royal `#4A1C6C` is the signature. Candle gold `#F2C46D` is the only accent and only means lit tonight. Errors are words plus an icon, never gold. One primary button per screen. Every pressable uses the press scale in `lib/motion.ts` and a haptic from `lib/haptics.ts`. Reduce Motion shows a still fox and static sparkles.
 
-The cove is a Skia stand-in (`components/cove/CoveScene.tsx`) with the same inputs the later illustration will use. Do not add character art.
+The mascot is the realistic plum fox in `assets/companion/fox-v2/`. The partner's fox is ember red and appears in the reunion still. Play the HEVC loops with `components/fox/FoxClip.tsx`: looped, muted, the resting still as the poster, paused off screen, still only under Reduce Motion. The fox must never look sly. Never use a mid-blink frame as a poster. Do not generate new fox art.
 
 ## Rules
 
 - Copy is sentence case. No em dashes, no exclamation marks, and none of the banned words in `.github/pull_request_template.md`. `npm run lint:copy` checks `app/` and `components/`.
 - Prompts come from `lib/questions.ts`. Nothing in Phase 1 calls OpenAI.
-- Stones are derived from nights you both answered (`lib/stones.ts`). There is no currency.
-- The day boundary stays local midnight (`lib/streak.ts` `todayKey()`).
+- Memory stones are derived from nights you both answered (`lib/stones.ts`). Market stones are earned only, never sold for real money: one when both answer, two on a full moon. Nothing in the Moon Market is sold for money.
+- Streak dates stay local midnight (`lib/streak.ts` `todayKey()`). The question night rolls at 05:00 local (`lib/questionNight.ts`).
 - Demo mode stays, because App Review uses it.
 - Old nights with grateful, cute, and grow still render when `prompt_key` is empty.
 

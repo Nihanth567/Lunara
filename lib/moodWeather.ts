@@ -1,4 +1,4 @@
-/** The sky for today. It resets when the question night rolls. The otters do not change. */
+/** The sky for today. It resets when the question night rolls. The fox stays gentle. */
 
 export const MOODS = ['clear', 'clouds', 'rain', 'storm', 'starry'] as const;
 

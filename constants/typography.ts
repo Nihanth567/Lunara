@@ -44,13 +44,13 @@ import { Platform, type TextStyle } from 'react-native';
 
 export const fonts = {
   /** Display, titles and numerals. */
-  display: 'Fraunces_600SemiBold',
+  display: 'Alegreya',
   /** The couple's own words, read back. */
-  displayLight: 'Fraunces_400Regular',
-  sans: 'Fraunces_400Regular',
-  sansMedium: 'Fraunces_500Medium',
-  sansSemiBold: 'Fraunces_600SemiBold',
-  sansBold: 'Fraunces_600SemiBold',
+  displayLight: 'Alegreya',
+  sans: 'AlegreyaSans',
+  sansMedium: 'AlegreyaSansMedium',
+  sansSemiBold: 'AlegreyaSansBold',
+  sansBold: 'AlegreyaSansExtraBold',
 } as const;
 
 /**

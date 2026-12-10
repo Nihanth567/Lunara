@@ -27,7 +27,7 @@ export interface MarketItem {
 }
 
 export const MARKET_GROUPS: { id: MarketGroup; label: string }[] = [
-  { id: 'otters', label: 'For the otters' },
+  { id: 'otters', label: 'For your fox' },
   { id: 'cove', label: 'For the cove' },
   { id: 'sky', label: 'Sky' },
 ];

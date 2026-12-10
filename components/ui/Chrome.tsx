@@ -31,7 +31,7 @@ export function PrimaryButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={[styles.primary, { backgroundColor: disabled ? colors.surface2 : colors.text }]}
+      style={[styles.primary, { backgroundColor: disabled ? colors.surface2 : colors.primary }]}
     >
       <Text style={[type.headline, { color: disabled ? colors.text3 : colors.onPrimary }]} maxFontSizeMultiplier={maxFontScale}>
         {label}

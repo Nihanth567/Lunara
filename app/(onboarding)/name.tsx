@@ -13,11 +13,11 @@ export default function NameScreen() {
   const bad = /[^\p{L}\p{M}'’ -]/u.test(name) || name.trim().length > 40;
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <Text style={[type.title1, { color: colors.text }]}>What's your first name?</Text>
+      <Text style={[type.title1, { color: colors.text }]}>Name your fox.</Text>
       <TextInput
         value={name}
         onChangeText={setName}
-        placeholder="First name"
+        placeholder="A gentle name"
         placeholderTextColor={colors.text3}
         style={[type.body, styles.input, { color: colors.text, backgroundColor: colors.surface2 }]}
         autoFocus
@@ -28,7 +28,10 @@ export default function NameScreen() {
         label="Continue"
         disabled={name.trim().length < 1 || bad}
         onPress={() => {
-          void AsyncStorage.setItem('lunara_pending_name_v1', name.trim()).then(() => router.push('/(onboarding)/color'));
+          void AsyncStorage.multiSet([
+            ['lunara_pending_name_v1', name.trim()],
+            ['lunara_fox_name_v1', name.trim()],
+          ]).then(() => router.push('/(onboarding)/color'));
         }}
       />
     </View>

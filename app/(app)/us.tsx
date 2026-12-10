@@ -65,7 +65,11 @@ export default function UsScreen() {
           )}
         </View>
       </View>
-      <SpringPressable onPress={() => router.push('/moon-market')} style={{ marginTop: space.s8 }} feedback="highlight">
+      <SpringPressable onPress={() => router.push('/(app)/memories')} style={{ marginTop: space.s8 }} feedback="highlight">
+        <Text style={[type.headline, { color: colors.text }]}>Memories</Text>
+        <Text style={[type.callout, { color: colors.text2 }]}>The nights you kept</Text>
+      </SpringPressable>
+      <SpringPressable onPress={() => router.push('/(app)/market')} style={{ marginTop: space.s4 }} feedback="highlight">
         <Text style={[type.headline, { color: colors.text }]}>Moon Market</Text>
         <Text style={[type.callout, { color: colors.text2 }]}>{market.balance} stones, shared</Text>
       </SpringPressable>

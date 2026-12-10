@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { type } from '@/constants/type';
 import { space, useTheme } from '@/constants/theme';
+import { FoxClip } from '@/components/fox/FoxClip';
 import { PrimaryButton, TextButton } from '@/components/ui/Chrome';
 import { useApp } from '@/context/AppContext';
 import { askWithReason } from '@/lib/permissions';
@@ -16,9 +17,12 @@ export default function NotifyScreen() {
   const next = () => router.push('/(modals)/paywall');
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <Text style={[type.title1, { color: colors.text }]}>Want to know when it opens?</Text>
+      <View style={styles.fox}>
+        <FoxClip pose="curious" height={180} />
+      </View>
+      <Text style={[type.title1, { color: colors.text }]}>May I tap you when it opens?</Text>
       <Text style={[type.body, { color: colors.text2 }]}>
-        We'll tell you when {partner} joins and when your notes open. One gentle reminder a night at most. Change it anytime.
+        I'll let you know when {partner} joins and when your notes open. One quiet note a night, at most. You can change that anytime.
       </Text>
       <PrimaryButton
         label="Turn on notifications"
@@ -41,5 +45,6 @@ export default function NotifyScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: space.s5, paddingTop: 80, gap: space.s4 },
+  screen: { flex: 1, padding: space.s5, paddingTop: 64, gap: space.s4 },
+  fox: { borderRadius: 28, overflow: 'hidden', backgroundColor: '#2A1043' },
 });

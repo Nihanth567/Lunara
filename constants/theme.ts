@@ -35,44 +35,75 @@ export interface ThemeColors {
   text: string;
   text2: string;
   text3: string;
+  /** Candle gold. Only for something lit tonight. Never a button, a warning, or a price. */
   accent: string;
   link: string;
+  primary: string;
   onPrimary: string;
   danger: string;
   ink: string;
   shadow: string;
 }
 
+/** Royal Purple. Signature is #4A1C6C. Gold is the only accent. */
+export const royal = {
+  signature: '#4A1C6C',
+  royal600: '#5A2585',
+  royal700: '#3E1660',
+  heroDeep: '#2A1043',
+  heroNight: '#1C0A30',
+  soft: '#E9DDF1',
+} as const;
+
+export const gold = {
+  candle: '#F2C46D',
+  candleLight: '#E9B65A',
+  textOnLight: '#875A12',
+  deep: '#B9852F',
+} as const;
+
+export const hero = {
+  gradient: ['#2A1043', '#2A1043', '#4A1C6C'] as const,
+  ink: '#F7EEF2',
+  ink2: '#E6D3EF',
+  button: '#FFF8F4',
+  buttonInk: '#3A1557',
+} as const;
+
+export const starPath = 'M12 0C12.9 7.2 16.8 11.1 24 12C16.8 12.9 12.9 16.8 12 24C11.1 16.8 7.2 12.9 0 12C7.2 11.1 11.1 7.2 12 0Z';
+
 export const day: ThemeColors = {
-  bg: '#FBF6EE',
-  surface: '#FFFFFF',
-  surface2: '#F3ECE0',
-  line: '#E9E2D6',
-  text: '#1E2233',
-  text2: '#5E6377',
-  text3: '#8A8E9C',
-  accent: '#E3A23B',
-  link: '#2F6F8F',
-  onPrimary: '#FBF6EE',
-  danger: '#B3412E',
-  ink: '#1E2233',
-  shadow: 'rgba(30, 34, 51, 0.06)',
+  bg: '#F7F1F4',
+  surface: '#FFFBFD',
+  surface2: '#EEE4EC',
+  line: 'rgba(74,28,108,0.10)',
+  text: '#21102E',
+  text2: '#55426A',
+  text3: '#6E5C7C',
+  accent: gold.candleLight,
+  link: royal.signature,
+  primary: royal.signature,
+  onPrimary: '#FBF4F1',
+  danger: '#7A3A4A',
+  ink: '#21102E',
+  shadow: 'rgba(46,16,70,0.12)',
 };
 
 export const night: ThemeColors = {
-  bg: '#0E1726',
-  surface: '#16223A',
-  surface2: '#1E2D4A',
-  line: '#263655',
-  text: '#F5EBD7',
-  text2: '#A7B1C6',
-  text3: '#76809A',
-  accent: '#F2C66D',
-  link: '#7CC3DC',
-  onPrimary: '#0E1726',
-  danger: '#B3412E',
-  ink: '#1E2233',
-  shadow: 'transparent',
+  bg: '#130A1D',
+  surface: '#1E1130',
+  surface2: '#180D26',
+  line: 'rgba(240,225,255,0.08)',
+  text: '#F7EEF2',
+  text2: '#CDBAD6',
+  text3: '#A08BAE',
+  accent: gold.candle,
+  link: gold.candle,
+  primary: '#FBF4F1',
+  onPrimary: '#3A1557',
+  danger: '#E7C4CE',
+  ink: '#F7EEF2',
+  shadow: 'rgba(0,0,0,0.5)',
 };
 
 export type PartnerColorName = 'coral' | 'sea' | 'moss' | 'plum' | 'honey';
@@ -86,11 +117,11 @@ export interface PartnerColor {
 }
 
 export const partnerColors: PartnerColor[] = [
-  { name: 'coral', label: 'Coral', day: '#E0694F', dayText: '#B84A33', night: '#F08A70' },
-  { name: 'sea', label: 'Sea', day: '#3B88A6', dayText: '#2C6E88', night: '#7CC3DC' },
-  { name: 'moss', label: 'Moss', day: '#6E9A55', dayText: '#4D7339', night: '#A3CC8A' },
-  { name: 'plum', label: 'Plum', day: '#9A5C8C', dayText: '#7D4470', night: '#D29AC4' },
-  { name: 'honey', label: 'Honey', day: '#D9A23A', dayText: '#8C6416', night: '#F2C66D' },
+  { name: 'plum', label: 'Plum', day: '#E9DDF1', dayText: '#4A1C6C', night: '#E9DDF1' },
+  { name: 'coral', label: 'Ember', day: '#F4D9C6', dayText: '#7A3A1E', night: '#F4D9C6' },
+  { name: 'sea', label: 'Lilac', day: '#CDBAD6', dayText: '#55426A', night: '#CDBAD6' },
+  { name: 'moss', label: 'Soft', day: '#EEE4EC', dayText: '#55426A', night: '#A08BAE' },
+  { name: 'honey', label: 'Candle', day: '#E9B65A', dayText: '#875A12', night: '#F2C46D' },
 ];
 
 export function partnerColor(name: string | null | undefined): PartnerColor {
@@ -111,22 +142,22 @@ export type QuestionKind =
   | 'check_in';
 
 export const kindColor: Record<QuestionKind, { fill: string; text: string; label: string }> = {
-  good_news: { fill: '#D9A23A', text: '#8C6416', label: 'Good news' },
-  thank_you: { fill: '#E0694F', text: '#B84A33', label: 'Thank you' },
-  snapshot: { fill: '#3B88A6', text: '#2C6E88', label: 'Snapshot' },
-  play: { fill: '#9A5C8C', text: '#7D4470', label: 'Play' },
-  plans: { fill: '#6E9A55', text: '#4D7339', label: 'Plans' },
-  remember: { fill: '#C9A27E', text: '#7A5A3A', label: 'Remember' },
-  check_in: { fill: '#A7B1C6', text: '#5E6377', label: 'Check-in' },
+  good_news: { fill: '#E9DDF1', text: '#875A12', label: 'Good news' },
+  thank_you: { fill: '#E9DDF1', text: '#4A1C6C', label: 'Thank you' },
+  snapshot: { fill: '#CDBAD6', text: '#55426A', label: 'Snapshot' },
+  play: { fill: '#E9DDF1', text: '#4A1C6C', label: 'Play' },
+  plans: { fill: '#EEE4EC', text: '#55426A', label: 'Plans' },
+  remember: { fill: '#F4D9C6', text: '#7A3A1E', label: 'Remember' },
+  check_in: { fill: '#CDBAD6', text: '#55426A', label: 'Check-in' },
 };
 
 /** Sky tints for a mood. The lights stay the same. */
 export const moodSky: Record<string, readonly [string, string]> = {
-  clear: ['#CFE3EE', '#F6E7D4'],
-  clouds: ['#C9D4E4', '#E4E0D8'],
-  rain: ['#6E86A6', '#A7B1C6'],
-  storm: ['#2C3A55', '#1E2A40'],
-  starry: ['#0E1726', '#243456'],
+  clear: ['#F2C46D', '#4A1C6C'],
+  clouds: ['#E7DCEE', '#6D4F8F'],
+  rain: ['#8F7FAE', '#3C2E58'],
+  storm: ['#4B3A63', '#1A1127'],
+  starry: ['#E9DDF1', '#170B24'],
 };
 
 /** Sky stops for the cove, independent of the UI theme. */

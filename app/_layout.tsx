@@ -6,20 +6,12 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useFonts } from 'expo-font';
-// One rounded family for everything — display, the couple's words, and every
-// piece of chrome. See constants/typography.ts for why.
-import {
-  Fraunces_400Regular,
-  Fraunces_400Regular_Italic,
-  Fraunces_500Medium,
-  Fraunces_600SemiBold,
-} from '@expo-google-fonts/fraunces';
 import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import * as Notifications from 'expo-notifications';
 import { AppProvider } from '@/context/AppContext';
-import { palette } from '@/constants/colors';
+import { night } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -112,14 +104,16 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Fraunces_400Regular,
-    Fraunces_400Regular_Italic,
-    Fraunces_500Medium,
-    Fraunces_600SemiBold,
+    Alegreya: require('../design/royal-purple/fonts/Alegreya[wght].ttf'),
+    AlegreyaItalic: require('../design/royal-purple/fonts/Alegreya-Italic[wght].ttf'),
+    AlegreyaSans: require('../design/royal-purple/fonts/AlegreyaSans-Regular.ttf'),
+    AlegreyaSansMedium: require('../design/royal-purple/fonts/AlegreyaSans-Medium.ttf'),
+    AlegreyaSansBold: require('../design/royal-purple/fonts/AlegreyaSans-Bold.ttf'),
+    AlegreyaSansExtraBold: require('../design/royal-purple/fonts/AlegreyaSans-ExtraBold.ttf'),
   });
 
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync(palette.ink[0]);
+    SystemUI.setBackgroundColorAsync(night.bg);
   }, []);
 
   useEffect(() => {
@@ -134,7 +128,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.ink[0] }}>
+          <GestureHandlerRootView style={{ flex: 1, backgroundColor: night.bg }}>
             <KeyboardProvider>
               <AppProvider>
                 <RootLayoutNav />

@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 12,
-    fontFamily: 'Fraunces_500Medium',
+    fontFamily: 'AlegreyaSansMedium',
     color: palette.content[2],
   },
   iconBtn: { padding: 6 },
@@ -385,11 +385,11 @@ const styles = StyleSheet.create({
     backgroundColor: tint.cream(0.03),
   },
   recDot: { width: 10, height: 10, borderRadius: radius.sm },
-  recordText: { fontSize: 14, fontFamily: 'Fraunces_600SemiBold' },
+  recordText: { fontSize: 14, fontFamily: 'AlegreyaSansBold' },
   remaining: {
     marginLeft: 'auto' as const,
     fontSize: 12,
-    fontFamily: 'Fraunces_400Regular',
+    fontFamily: 'AlegreyaSans',
     color: palette.content[2],
   },
 });

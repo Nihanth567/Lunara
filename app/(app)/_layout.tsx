@@ -19,13 +19,20 @@ function NativeTabLayout() {
         <Icon sf={{ default: 'moon.stars', selected: 'moon.stars.fill' }} />
         <Label>Tonight</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="memories">
-        <Icon sf={{ default: 'circle.hexagongrid', selected: 'circle.hexagongrid.fill' }} />
-        <Label>Memories</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="us">
         <Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} />
         <Label>Us</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="market">
+        <Icon sf={{ default: 'bag', selected: 'bag.fill' }} />
+        <Label>Market</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="fox">
+        <Icon sf={{ default: 'pawprint', selected: 'pawprint.fill' }} />
+        <Label>Fox</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="memories" hidden>
+        <Label>Memories</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -41,8 +48,16 @@ function ClassicTabLayout() {
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.text3,
         tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: colors.line,
+          position: 'absolute',
+          left: 20,
+          right: 20,
+          bottom: 16,
+          height: 66,
+          borderRadius: 33,
+          backgroundColor: colors.surface,
+          borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: colors.line,
         },
       }}
     >
@@ -54,19 +69,27 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="memories"
-        options={{
-          title: 'Memories',
-          tabBarIcon: ({ color }) => <SymbolView name="circle.hexagongrid" tintColor={color} size={22} />,
-        }}
-      />
-      <Tabs.Screen
         name="us"
         options={{
           title: 'Us',
           tabBarIcon: ({ color }) => <SymbolView name="person.2" tintColor={color} size={22} />,
         }}
       />
+      <Tabs.Screen
+        name="market"
+        options={{
+          title: 'Market',
+          tabBarIcon: ({ color }) => <SymbolView name="bag" tintColor={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="fox"
+        options={{
+          title: 'Fox',
+          tabBarIcon: ({ color }) => <SymbolView name="pawprint" tintColor={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen name="memories" options={{ href: null }} />
     </Tabs>
   );
 }

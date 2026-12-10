@@ -155,19 +155,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    fontFamily: 'Fraunces_600SemiBold',
+    fontFamily: 'Alegreya',
     color: palette.content[0],
     textAlign: 'center',
     letterSpacing: -0.4,
   },
   body: {
     fontSize: 14,
-    fontFamily: 'Fraunces_400Regular',
+    fontFamily: 'AlegreyaSans',
     color: palette.content[1],
     textAlign: 'center',
     lineHeight: 21,
   },
   actions: { alignSelf: 'stretch', marginTop: 14, gap: 4 },
   secondary: { alignItems: 'center', paddingVertical: 12 },
-  secondaryText: { fontSize: 14, fontFamily: 'Fraunces_500Medium', color: palette.content[1] },
+  secondaryText: { fontSize: 14, fontFamily: 'AlegreyaSansMedium', color: palette.content[1] },
 });

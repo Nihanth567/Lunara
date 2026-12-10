@@ -2,8 +2,8 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { maxFontScale, type } from '@/constants/type';
-import { partnerColors, space, useTheme } from '@/constants/theme';
-import { CoveScene } from '@/components/cove/CoveScene';
+import { space, useTheme } from '@/constants/theme';
+import { FoxClip } from '@/components/fox/FoxClip';
 import { PrimaryButton, TextButton } from '@/components/ui/Chrome';
 
 export default function Welcome() {
@@ -11,10 +11,12 @@ export default function Welcome() {
   const router = useRouter();
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <CoveScene me={0} partner={1} timeOfDay={3} meColor={partnerColors[0].night} partnerColor={partnerColors[1].night} width={360} height={260} />
+      <View style={styles.fox}>
+        <FoxClip pose="meadow" height={240} active={false} />
+      </View>
       <Text style={[type.title1, { color: colors.text }]} maxFontSizeMultiplier={1.3}>Stay close, one night at a time.</Text>
       <Text style={[type.body, { color: colors.text2, marginTop: space.s3 }]} maxFontSizeMultiplier={maxFontScale}>
-        Sea otters sometimes hold paws while they sleep, so they don't drift apart. Lunara is that, for two people.
+        A plum fox keeps the night with you. Your partner's fox is ember red. They meet when you both answer.
       </Text>
       <View style={{ marginTop: space.s6, gap: space.s2 }}>
         <PrimaryButton label="Start" onPress={() => router.push('/(onboarding)/name')} />
@@ -27,4 +29,5 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: space.s5, paddingTop: 48, justifyContent: 'flex-end', paddingBottom: 40 },
+  fox: { borderRadius: 28, overflow: 'hidden', marginBottom: space.s5, backgroundColor: '#2A1043' },
 });

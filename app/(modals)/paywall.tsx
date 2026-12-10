@@ -5,7 +5,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { maxFontScale, type } from '@/constants/type';
 import { space, useTheme } from '@/constants/theme';
+import { FoxClip } from '@/components/fox/FoxClip';
 import { PrimaryButton, TextButton } from '@/components/ui/Chrome';
+import { SpringPressable } from '@/components/SpringPressable';
 import { haptic } from '@/lib/haptics';
 import { useApp } from '@/context/AppContext';
 import {
@@ -28,7 +30,6 @@ export default function Paywall() {
   const { colors } = useTheme();
   const router = useRouter();
   const { couple, completeOnboarding } = useApp();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [moreOf, setMoreOf] = useState<MoreOf | null>(null);
   const [yearly, setYearly] = useState<PurchasesPackage | null>(null);
   const [weekly, setWeekly] = useState<PurchasesPackage | null>(null);
@@ -91,54 +92,50 @@ export default function Paywall() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
-      <TextButton label="Close" onPress={() => void finish()} />
-      {step === 1 ? (
-        <View style={{ gap: space.s4 }}>
-          <Text style={[type.title1, { color: colors.text }]} maxFontSizeMultiplier={1.3}>Try Lunara Plus free for a week.</Text>
-          <Text style={[type.body, { color: colors.text2 }]} maxFontSizeMultiplier={maxFontScale}>One plan covers both of you.</Text>
-          <Text style={[type.footnote, { color: colors.text2 }]}>No payment due now.</Text>
-          <PrimaryButton label="Continue" onPress={() => setStep(2)} />
-        </View>
-      ) : null}
-      {step === 2 ? (
-        <View style={{ gap: space.s4 }}>
-          <Text style={[type.title1, { color: colors.text }]} maxFontSizeMultiplier={1.3}>We'll remind you two days before your trial ends.</Text>
-          <Text style={[type.body, { color: colors.text2 }]} maxFontSizeMultiplier={maxFontScale}>No surprises. If it's not for you, cancel in Settings and you won't be charged.</Text>
-          <PrimaryButton label="Continue" onPress={() => setStep(3)} />
-        </View>
-      ) : null}
-      {step === 3 ? (
-        <View style={{ gap: space.s4 }}>
-          <Text style={[type.title1, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{p3Title(moreOf)}</Text>
-          {rows.map((row) => (
-            <View key={row.id}>
-              <Text style={[type.headline, { color: colors.text }]}>{row.title}</Text>
-              <Text style={[type.callout, { color: colors.text2 }]}>{row.body}</Text>
+      <View style={styles.fox}>
+        <FoxClip pose="sleepy" height={220} />
+      </View>
+      <Text style={[type.title1, { color: colors.text }]} maxFontSizeMultiplier={1.3}>{p3Title(moreOf)}</Text>
+      <Text style={[type.body, { color: colors.text2 }]} maxFontSizeMultiplier={maxFontScale}>Nothing due today. One plan covers both of you.</Text>
+      <View style={{ gap: space.s4 }}>
+        {rows.map((row, index) => (
+          <View key={row.id} style={styles.node}>
+            <View style={[styles.dot, { backgroundColor: index === 0 ? colors.primary : colors.surface2, borderColor: colors.line }]} />
+            <View style={{ flex: 1 }}>
+              <Text style={[type.headline, { color: colors.text }]}>{index === 0 ? 'Today' : index === 1 ? 'Day 5 reminder' : 'Day 7'}</Text>
+              <Text style={[type.callout, { color: colors.text2 }]}>
+                {index === 2 ? `${price} a year, per couple. ${row.body}` : row.body}
+              </Text>
             </View>
-          ))}
-          <Text style={[type.headline, { color: colors.text }]}>Yearly</Text>
-          <Text style={[type.title1, { color: colors.text }]}>{price} a year</Text>
-          {other && weekly ? (
-            <TextButton label={`Weekly, ${weekly.product.priceString} a week, no free trial`} onPress={() => setPlan('weekly')} />
-          ) : (
-            <TextButton label="Other plans" onPress={() => setOther(true)} />
-          )}
-          <PrimaryButton
-            label={paywallCta({ plan, trialEligible: plan === 'yearly', price })}
-            onPress={() => void buy(plan === 'weekly' ? weekly : yearly)}
-          />
-          <Text style={[type.footnote, { color: colors.text2 }]}>
-            {renewalDisclosure({
-              priceString: price,
-              periodNoun: plan === 'weekly' ? 'week' : 'year',
-              trialPhrase: plan === 'yearly' ? '7 days free' : null,
-              platform: Platform.OS === 'android' ? 'android' : 'ios',
-            })}
-          </Text>
-          <Text style={[type.footnote, { color: colors.text2 }]}>{FREE_LINE}</Text>
-          <TextButton label="Restore" onPress={() => void restore().then((ok) => { if (ok) void finish(); else Alert.alert("We didn't find a Lunara purchase on this Apple ID."); })} />
-        </View>
-      ) : null}
+          </View>
+        ))}
+      </View>
+      {other && weekly ? (
+        <TextButton label={`Weekly, ${weekly.product.priceString} a week, no free trial`} onPress={() => setPlan('weekly')} />
+      ) : (
+        <TextButton label="Other plans" onPress={() => setOther(true)} />
+      )}
+      <PrimaryButton
+        label={paywallCta({ plan, trialEligible: plan === 'yearly', price })}
+        onPress={() => void buy(plan === 'weekly' ? weekly : yearly)}
+      />
+      <SpringPressable
+        onPress={() => void finish()}
+        accessibilityLabel="Not now"
+        style={[styles.equal, { borderColor: colors.primary }]}
+      >
+        <Text style={[type.headline, { color: colors.text, textAlign: 'center' }]}>Not now</Text>
+      </SpringPressable>
+      <Text style={[type.footnote, { color: colors.text2 }]}>
+        {renewalDisclosure({
+          priceString: price,
+          periodNoun: plan === 'weekly' ? 'week' : 'year',
+          trialPhrase: plan === 'yearly' ? '7 days free' : null,
+          platform: Platform.OS === 'android' ? 'android' : 'ios',
+        })}
+      </Text>
+      <Text style={[type.footnote, { color: colors.text2 }]}>{FREE_LINE}</Text>
+      <TextButton label="Restore" onPress={() => void restore().then((ok) => { if (ok) void finish(); else Alert.alert("We didn't find a Lunara purchase on this Apple ID."); })} />
       {offer ? (
         <View style={[styles.offer, { backgroundColor: colors.surface }]}>
           <Text style={[type.title1, { color: colors.text }]}>Your first year for $19.99.</Text>
@@ -153,6 +150,10 @@ export default function Paywall() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space.s5, paddingTop: 64, gap: space.s5, paddingBottom: 80 },
+  content: { padding: space.s5, paddingTop: 48, gap: space.s4, paddingBottom: 80 },
+  fox: { borderRadius: 28, overflow: 'hidden', backgroundColor: '#2A1043' },
+  node: { flexDirection: 'row', gap: space.s3, alignItems: 'flex-start' },
+  dot: { width: 14, height: 14, borderRadius: 7, marginTop: 4, borderWidth: 1 },
+  equal: { minHeight: 56, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   offer: { borderRadius: 24, padding: space.s5, gap: space.s3 },
 });
